@@ -81,7 +81,7 @@ export function loeseSchub(w: Werte): Solution {
       ],
       rechnung: n > 0
         ? [
-          `ω₁₀ = 2π · n = 2π · ${fmt(n, 0)} / 60 s = ${fmt(omega, 2)} 1/s, eine Umdrehung T = ${fmt(T, 2)} s`,
+          `ω₁₀ = 2π · n / 60 = 2π · ${fmt(n, 0)} / 60 s = ${fmt(omega, 2)} 1/s, eine Umdrehung T = ${fmt(T, 2)} s`,
           `positiv: t_e = φ_H / ω₁₀ = ${fmt(S.phiH, 2)}° · π/180° / ${fmt(omega, 2)} = ${fmt(tAI, 2)} s, t_a = (360° − φ_H) / ω₁₀ = ${fmt(tIA, 2)} s`,
           `negativ: t_e = ${fmt(tIA, 2)} s, t_a = ${fmt(tAI, 2)} s`,
         ]
