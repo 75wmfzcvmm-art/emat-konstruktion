@@ -242,20 +242,82 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
     return () => ro.disconnect();
   }, []);
 
-  // weich zum Ziel-Ausschnitt fahren
+  // Ausschnitt folgt einer kritisch gedämpften Feder (Apple: damping 1.0, response 0.4 s).
+  // Sie startet immer vom aktuellen Wert und behält ihre Geschwindigkeit, wenn das Ziel
+  // mitten in der Bewegung wechselt – schnelles Weitertippen ruckelt nicht.
+  const spring = useRef({ pos: box, vel: { x: 0, y: 0, w: 0, h: 0 }, raf: 0, last: 0 });
   useEffect(() => {
-    let raf = 0;
-    const from = box, t0 = performance.now();
+    const sp = spring.current;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { sp.pos = target; setBox(target); return; }
+    const omega = (2 * Math.PI) / 0.4;
+    const keys = ["x", "y", "w", "h"] as const;
+    cancelAnimationFrame(sp.raf);
+    sp.last = performance.now();
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 380);
-      const e = 1 - Math.pow(1 - k, 3);
-      setBox({ x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, w: from.w + (target.w - from.w) * e, h: from.h + (target.h - from.h) * e });
-      if (k < 1) raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.032, (t - sp.last) / 1000);
+      sp.last = t;
+      const pos = { ...sp.pos }, vel = { ...sp.vel };
+      let ruhig = true;
+      for (const k of keys) {
+        const a = -omega * omega * (pos[k] - target[k]) - 2 * omega * vel[k];
+        vel[k] += a * dt;
+        pos[k] += vel[k] * dt;
+        if (Math.abs(pos[k] - target[k]) > 0.02 * Math.max(1, target.w / 100) || Math.abs(vel[k]) > 0.05) ruhig = false;
+      }
+      sp.pos = ruhig ? target : pos;
+      sp.vel = ruhig ? { x: 0, y: 0, w: 0, h: 0 } : vel;
+      setBox(sp.pos);
+      if (!ruhig) sp.raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    sp.raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(sp.raf);
   }, [target.x, target.y, target.w, target.h]);
+
+  // Schrittkarte seitlich wischen: folgt dem Finger 1:1, entscheidet am Ende über die
+  // projizierte Endlage (Momentum), an den Enden federt sie nur nach (Gummiband).
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; x0: number; y0: number; dx: number; hist: { x: number; t: number }[]; aktiv: boolean } | null>(null);
+  const setX = (x: number, anim: boolean) => {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.style.transition = anim ? "transform 300ms cubic-bezier(.2,0,0,1), opacity 300ms" : "none";
+    el.style.transform = x ? `translateX(${x}px)` : "";
+    el.style.opacity = x ? String(Math.max(0.4, 1 - Math.abs(x) / 600)) : "";
+  };
+  const gummi = (o: number, d: number) => (o * d * 0.55) / (d + 0.55 * Math.abs(o));
+  const onDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, hist: [{ x: e.clientX, t: e.timeStamp }], aktiv: false };
+  };
+  const onMove = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.aktiv) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; } // senkrecht = scrollen
+      if (Math.abs(dx) < 10) return;
+      d.aktiv = true;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    d.dx = dx;
+    d.hist.push({ x: e.clientX, t: e.timeStamp });
+    if (d.hist.length > 5) d.hist.shift();
+    const amEnde = (dx > 0 && step === 0) || (dx < 0 && step === sol.steps.length - 1);
+    setX(amEnde ? gummi(dx, 300) : dx, false);
+  };
+  const onUp = (e: PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !d.aktiv) return;
+    const h = d.hist, a = h[0], b = h[h.length - 1];
+    const v = b.t > a.t ? ((b.x - a.x) / (b.t - a.t)) * 1000 : 0; // px/s
+    const proj = d.dx + ((v / 1000) * 0.99) / (1 - 0.99);
+    const w = (e.currentTarget as HTMLElement).clientWidth || 360;
+    if (proj < -w / 3 && step < sol.steps.length - 1) { setX(0, false); onStep(step + 1); }
+    else if (proj > w / 3 && step > 0) { setX(0, false); onStep(step - 1); }
+    else setX(0, true);
+  };
 
   const fs = box.w / 22;
   const visible = sol.steps.slice(0, step + 1);
@@ -276,7 +338,8 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
       </svg>
       <div class="zoomhint">{ganz ? "Tippen: Ausschnitt zum Schritt" : "Tippen: ganze Zeichnung"}</div>
       {cur && (
-        <div class="stepcard">
+        <div class="stepcard" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div class="stepbody" ref={bodyRef}>
           <div class="stepmeta">
             <span class={`chip r${cur.rezept ?? 0}`}>{cur.chip ?? (cur.rezept ? REZEPT[cur.rezept] : "")}</span>
             <span>Schritt {step + 1} / {sol.steps.length}</span>
@@ -291,6 +354,8 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
               {sol.werte?.map((l) => <div>{l.name}: <b>{l.wert}</b></div>)}
             </div>
           )}
+          </div>
+          {sol.steps.length <= 24 && <div class="dots" aria-hidden="true">{sol.steps.map((_, i) => <i class={i === step ? "on" : ""} />)}</div>}
           <div class="stepnav">
             <button class="secondary" disabled={step === 0} onClick={() => onStep(step - 1)}>Zurück</button>
             <button disabled={step === sol.steps.length - 1} onClick={() => onStep(step + 1)}>Weiter</button>
