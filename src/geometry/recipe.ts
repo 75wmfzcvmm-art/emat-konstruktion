@@ -410,7 +410,7 @@ export function solveTask(task: Task): Solution {
     ],
     shapes: linkShapes,
     tools: [],
-    focus: [J, known.points[r]],
+    focus: linkShapes.flatMap((l) => (l.t === "seg" ? [l.a, l.b] : [])),
   });
 
   // Optional: Gelenk in allen Lagen
