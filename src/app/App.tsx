@@ -87,7 +87,7 @@ export function App() {
         {bsp.map((d) => (
           <button class="card" onClick={() => setView({ t: "show", id: d.id, step: 0 })}>
             <b>{d.titel}</b>
-            <span>{d.id === "bsp-a32" ? "Werte aus dem Übungsblatt. Musterlösung: B₀B = 97 mm, AB = 64 mm" : d.id.startsWith("bsp-kl") ? "Punkte vom echten Lösungsblatt der Probeklausur" : "Zahlen ausgedacht, Vorgehen wie in der Übung"}</span>
+            <span>{d.id === "bsp-a32" ? "Werte der Übungsfolie (φ₃ = 140°, auf dem Aufgabenblatt steht 135°). Musterlösung: B₀B = 97 mm, AB = 64 mm" : d.id.startsWith("bsp-kl") ? "Punkte vom echten Lösungsblatt der Probeklausur" : "Zahlen ausgedacht, Vorgehen wie in der Übung"}</span>
           </button>
         ))}
         <p class="foot">Die Rechnung läuft komplett auf deinem Gerät. Fotos verlassen das iPhone nicht.</p>

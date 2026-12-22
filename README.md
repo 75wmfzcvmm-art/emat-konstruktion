@@ -16,7 +16,8 @@ Zusätzlich gibt es den **Zweischlag** (Punkt aus zwei Gliedlängen).
 
 - Ohne KI und ohne Server: Die Rechnung läuft komplett auf dem Gerät, Fotos verlassen das Handy nicht.
 - Foto-Eingabe: Die vier Blattecken antippen, dann wird die Perspektive herausgerechnet und die Punkte haben echte Millimeter.
-- Geprüft an A 3.2 (Musterlösung B₀B = 97 mm, AB = 64 mm) und an der Probeklausur F16, Aufgabe 3.
+- Geprüft an A 3.2 (Musterlösung B₀B = 97 mm, AB = 64 mm; App: 96,8 / 63,2 mm) und an der Probeklausur F16, Aufgabe 3
+  (aus a/b konstruierte Schwingenwinkel 8,7° / −23,8°, Ersatzwerte der Klausur 6° / −27°).
 
 ## Entwickeln
 
