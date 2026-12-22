@@ -91,3 +91,4 @@ table.pts { width: 100%; border-collapse: collapse; margin-top: 12px; }
 .lupe .cross { position: absolute; inset: 0; background: linear-gradient(var(--accent), var(--accent)) center/2px 24px no-repeat, linear-gradient(var(--accent), var(--accent)) center/24px 2px no-repeat; }
 .fingerdot { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .coords { padding: 8px 16px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.rechnung { margin-top: 8px; padding: 8px 10px; background: #f3f5f9; border-radius: 10px; font: 14px/1.55 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; white-space: pre; }

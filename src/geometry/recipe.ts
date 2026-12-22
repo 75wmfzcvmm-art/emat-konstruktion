@@ -45,13 +45,19 @@ export type Task = {
   lagenNr?: number[];
 };
 
-export type Role = "given" | "help" | "transfer" | "bisector" | "result" | "link";
+export type Role = "given" | "help" | "transfer" | "bisector" | "result" | "link" | "velocity" | "accel" | "curve";
 export type Shape =
   | { t: "point"; p: Vec; label?: Label; role: Role }
   | { t: "seg"; a: Vec; b: Vec; role: Role; dashed?: boolean }
   | { t: "line"; l: Line; role: Role }
   | { t: "arc"; c: Vec; r: number; from: number; to: number; role: Role }
-  | { t: "angle"; c: Vec; from: number; sweep: number; r: number; text: string; role: Role };
+  | { t: "angle"; c: Vec; from: number; sweep: number; r: number; text: string; role: Role }
+  /** Pfeil von a nach b (Geschwindigkeits-/Beschleunigungsvektor), optional beschriftet. */
+  | { t: "arrow"; a: Vec; b: Vec; role: Role; label?: Label; dashed?: boolean }
+  /** Linienzug (Kurve, Diagramm, Kurvenscheibe); closed = geschlossen. */
+  | { t: "poly"; pts: Vec[]; role: Role; closed?: boolean; dashed?: boolean }
+  /** Freier Text an Position p (z. B. Achsenbeschriftung). */
+  | { t: "text"; p: Vec; text: string; role: Role; size?: number };
 
 export type Tool =
   /** Zirkel: Nadel in center, Mine bei Winkel at. */
@@ -61,7 +67,12 @@ export type Tool =
   | { t: "lineal"; a: Vec; b: Vec };
 
 export type Step = {
-  rezept: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Rezeptschritt der Lagensynthese (nur Kapitel Lagensynthese). */
+  rezept?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Freies Etikett über dem Schritt, z. B. "Totlagen" oder "Rechnung"; ersetzt rezept. */
+  chip?: string;
+  /** Rechenzeilen (Formeln mit eingesetzten Zahlen), werden als Rechnung angezeigt. */
+  rechnung?: string[];
   title: string;
   text: string[];
   shapes: Shape[];
@@ -70,7 +81,14 @@ export type Step = {
 };
 
 export type Result = { label: Label; p: Vec; text: string };
-export type Solution = { steps: Step[]; results: Result[]; lengths: { name: string; mm: number }[]; error?: string };
+export type Solution = {
+  steps: Step[];
+  results: Result[];
+  lengths: { name: string; mm: number }[];
+  /** Weitere Ergebnisse mit Einheit, z. B. { name: "φH", wert: "164,0°" }. */
+  werte?: { name: string; wert: string }[];
+  error?: string;
+};
 
 // ---------- Beschriftungen ----------
 

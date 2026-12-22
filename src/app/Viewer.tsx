@@ -27,6 +27,9 @@ function shapePoints(s: Shape): Vec[] {
     case "arc": return s.to - s.from >= 359 ? [{ x: s.c.x - s.r, y: s.c.y - s.r }, { x: s.c.x + s.r, y: s.c.y + s.r }] : [s.c];
     case "angle": return [s.c];
     case "line": return [s.l.p];
+    case "arrow": return [s.a, s.b];
+    case "poly": return s.pts;
+    case "text": return [s.p];
   }
 }
 
@@ -43,7 +46,18 @@ const arcPath = (c: Vec, r: number, from: number, to: number) => {
 
 const COLORS: Record<string, string> = {
   given: "#1d3557", help: "#8a8f98", transfer: "#2a7f62", bisector: "#e07a1f", result: "#c0392b", link: "#1d3557",
+  velocity: "#2563eb", accel: "#9333ea", curve: "#0f766e",
 };
+
+function LabelText({ l, x, y, fs, c }: { l: { letter: string; sub?: string; sup?: string }; x: number; y: number; fs: number; c: string }) {
+  return (
+    <text x={x} y={y} font-size={fs} fill={c} class="lbl">
+      {l.letter}
+      {l.sub && <tspan font-size={fs * 0.68} dy={fs * 0.25}>{l.sub}</tspan>}
+      {l.sup && <tspan font-size={fs * 0.68} dy={-fs * 0.6}>{l.sup}</tspan>}
+    </text>
+  );
+}
 
 function ShapeView({ s, box, fresh, fs }: { s: Shape; box: Box; fresh: boolean; fs: number }) {
   const c = COLORS[s.role];
@@ -56,13 +70,7 @@ function ShapeView({ s, box, fresh, fs }: { s: Shape; box: Box; fresh: boolean; 
         <g class={cls}>
           <circle cx={p.x} cy={p.y} r={r} fill="white" stroke={c} stroke-width={1.6} vector-effect="non-scaling-stroke" />
           <circle cx={p.x} cy={p.y} r={r * 0.35} fill={c} />
-          {s.label && (
-            <text x={p.x + r * 1.3} y={p.y - r * 1.3} font-size={fs} fill={c} class="lbl">
-              {s.label.letter}
-              {s.label.sub && <tspan font-size={fs * 0.68} dy={fs * 0.25}>{s.label.sub}</tspan>}
-              {s.label.sup && <tspan font-size={fs * 0.68} dy={-fs * 0.6}>{s.label.sup}</tspan>}
-            </text>
-          )}
+          {s.label && <LabelText l={s.label} x={p.x + r * 1.3} y={p.y - r * 1.3} fs={fs} c={c} />}
         </g>
       );
     }
@@ -88,6 +96,29 @@ function ShapeView({ s, box, fresh, fs }: { s: Shape; box: Box; fresh: boolean; 
           <text x={t.x} y={t.y} font-size={fs * 0.8} fill={c} text-anchor="middle" dominant-baseline="middle" class="lbl">{s.text}</text>
         </g>
       );
+    }
+    case "arrow": {
+      const a = S(s.a), b = S(s.b);
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+      const h = Math.min(fs * 0.55, L * 0.45), w = h * 0.45;
+      const head = `M${b.x} ${b.y} L${b.x - ux * h - uy * w} ${b.y - uy * h + ux * w} L${b.x - ux * h + uy * w} ${b.y - uy * h - ux * w} Z`;
+      return (
+        <g class={cls}>
+          <line x1={a.x} y1={a.y} x2={b.x - ux * h * 0.8} y2={b.y - uy * h * 0.8} stroke={c} stroke-width={2} stroke-dasharray={s.dashed ? "5 4" : undefined} vector-effect="non-scaling-stroke" stroke-linecap="round" />
+          <path d={head} fill={c} />
+          {s.label && <LabelText l={s.label} x={(a.x + b.x) / 2 + uy * fs * 0.6} y={(a.y + b.y) / 2 - ux * fs * 0.6} fs={fs * 0.85} c={c} />}
+        </g>
+      );
+    }
+    case "poly": {
+      if (s.pts.length < 2) return null;
+      const d = s.pts.map((p, i) => { const q = S(p); return (i ? "L" : "M") + q.x.toFixed(2) + " " + q.y.toFixed(2); }).join("") + (s.closed ? "Z" : "");
+      return <path class={cls} d={d} fill="none" stroke={c} stroke-width={1.6} stroke-dasharray={s.dashed ? "5 4" : undefined} vector-effect="non-scaling-stroke" stroke-linejoin="round" />;
+    }
+    case "text": {
+      const p = S(s.p);
+      return <text class={cls + " lbl"} x={p.x} y={p.y} font-size={fs * (s.size ?? 0.8)} fill={c} text-anchor="middle" dominant-baseline="middle">{s.text}</text>;
     }
   }
 }
@@ -247,15 +278,17 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
       {cur && (
         <div class="stepcard">
           <div class="stepmeta">
-            <span class={`chip r${cur.rezept}`}>{REZEPT[cur.rezept]}</span>
+            <span class={`chip r${cur.rezept ?? 0}`}>{cur.chip ?? (cur.rezept ? REZEPT[cur.rezept] : "")}</span>
             <span>Schritt {step + 1} / {sol.steps.length}</span>
           </div>
           <h3>{cur.title}</h3>
           <ul>{cur.text.map((t) => <li>{t}</li>)}</ul>
+          {cur.rechnung && cur.rechnung.length > 0 && <div class="rechnung">{cur.rechnung.map((z) => <div>{z}</div>)}</div>}
           {step === sol.steps.length - 1 && (
             <div class="results">
               {sol.results.map((r) => <div><b>{pretty(r.label)}</b> {r.text.replace(pretty(r.label) + " = ", "= ")}</div>)}
               {sol.lengths.map((l) => <div>{l.name}: <b>{fmt(l.mm)} mm</b></div>)}
+              {sol.werte?.map((l) => <div>{l.name}: <b>{l.wert}</b></div>)}
             </div>
           )}
           <div class="stepnav">
