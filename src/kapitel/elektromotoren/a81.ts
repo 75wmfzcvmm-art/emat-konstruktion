@@ -139,10 +139,24 @@ const felder = (w: Werte): Feld[] => {
       optionen: [
         { wert: "zyklus", text: "aus Drehzahlprofil + Getriebe berechnen (a–g)" },
         { wert: "direkt", text: "Motor-Arbeitspunkt direkt eingeben (nur e–g)" },
+        { wert: "last", text: "nur Lastdaten aus dem Drehzahlprofil (M_L, M_eff)" },
       ],
     },
   ];
-  if (wahl(w, "quelle", "zyklus") === "zyklus") {
+  const q = wahl(w, "quelle", "zyklus");
+  if (q === "last") {
+    f.push(
+      { key: "n", kind: "zahl", label: "Drehzahl Konstantfahrt n", einheit: "min⁻¹", standard: 50 },
+      { key: "t1", kind: "zahl", label: "Ende Beschleunigen t₁", einheit: "s", standard: 2 },
+      { key: "t2", kind: "zahl", label: "Beginn Bremsen t₂", einheit: "s", standard: 58 },
+      { key: "t3", kind: "zahl", label: "Stillstand erreicht t₃", einheit: "s", standard: 60 },
+      { key: "t4", kind: "zahl", label: "Ende Pause = Zyklusende t₄", einheit: "s", standard: 61 },
+      { key: "J", kind: "zahl", label: "Trägheitsmoment J_L", einheit: "kg·m²", standard: 0.04 },
+      { key: "Mc", kind: "zahl", label: "konstantes Moment während der Bewegung", einheit: "Nm", standard: 0.4 },
+    );
+    return f;
+  }
+  if (q === "zyklus") {
     f.push(
       { key: "n", kind: "zahl", label: "Drehzahl Konstantfahrt n", einheit: "min⁻¹", standard: 60, hint: "Abtrieb (Bewegungseinrichtung)" },
       { key: "t1", kind: "zahl", label: "Ende Beschleunigen t₁", einheit: "s", standard: 1 },
@@ -185,15 +199,15 @@ function loese(w: Werte): Solution {
   let nmot: number, Mmot: number;
   let MmotEff: number | undefined;
 
-  if (quelle === "zyklus") {
+  if (quelle === "zyklus" || quelle === "last") {
     const n = zahl(w, "n"), t1 = zahl(w, "t1"), t2 = zahl(w, "t2"), t3 = zahl(w, "t3"), t4 = zahl(w, "t4");
     const J = zahl(w, "J"), Mc = zahl(w, "Mc"), i = zahl(w, "i"), eta = zahl(w, "eta") / 100;
     const MD = zahl(w, "MD"), Mzul = zahl(w, "Mzul");
     if (!(n > 0)) return fail("Die Drehzahl n muss größer als 0 sein.");
     if (!(t1 > 0 && t2 > t1 && t3 > t2 && t4 >= t3)) return fail("Die Zeitpunkte müssen 0 < t₁ < t₂ < t₃ ≤ t₄ erfüllen.");
     if (!(J >= 0)) return fail("Das Trägheitsmoment darf nicht negativ sein.");
-    if (!(i > 0)) return fail("Die Übersetzung i muss größer als 0 sein.");
-    if (!(eta > 0 && eta <= 1)) return fail("Der Wirkungsgrad muss zwischen 0 und 100 % liegen.");
+    if (quelle === "zyklus" && !(i > 0)) return fail("Die Übersetzung i muss größer als 0 sein.");
+    if (quelle === "zyklus" && !(eta > 0 && eta <= 1)) return fail("Der Wirkungsgrad muss zwischen 0 und 100 % liegen.");
     const ph = { n, t1, t2, t3, t4 };
     const ax = zeitachse(ph);
     const { ta, tk, tb, tp } = ax;
@@ -271,6 +285,32 @@ function loese(w: Werte): Solution {
     });
     werte.push({ name: "M₁ / M₂ / M₃ / M₄", wert: `${z(M[0])} / ${z(M[1])} / ${z(M[2])} / 0 Nm` });
     werte.push({ name: "M_eff (Abtrieb)", wert: zu(Meff, "Nm") });
+
+    if (quelle === "last") {
+      // Übungsklausur 5, A 2 c: qualitative Kennlinie mit n0, M_H, I_A und Steigung
+      const kl = kennlinieShapes({ n0: 1, MH: 1, mEinheit: "Nm", y0: -110, skala: { M: 1.25, n: 1.25 }, n0Label: { letter: "n", sub: "0" }, MHLabel: { letter: "M", sub: "H" } });
+      const shapes = kl.shapes.filter((x) => x.t !== "text" || !/^[\d,]+$/.test(x.text));
+      shapes.push(
+        { t: "text", p: P(110 / 1.25 + 6, -110 + 5), text: "I_A (Anlaufstrom bei M_H)", role: "help", size: 0.42 },
+        { t: "poly", pts: [P(0, -110 + 4), P(110 / 1.25, -110 + 4 + 56 / 1.25 - 8)], role: "help", dashed: true },
+        { t: "text", p: P(110 / 1.25 + 4, -110 + 56 / 1.25), text: "I(M) steigt linear", role: "help", size: 0.42 },
+        { t: "text", p: P(48, -110 + 34), text: "Steigung Δn/ΔM", role: "help", size: 0.45 },
+      );
+      steps.push({
+        chip: "c) Skizze",
+        title: "Lineare, fallende Motorkennlinie skizzieren",
+        text: [
+          "Gerade von der Leerlaufdrehzahl n₀ (M = 0) bis zum Haltemoment M_H (n = 0). Die Steigung Δn/ΔM als Steigungsdreieck markieren.",
+          "Der Strom steigt linear mit dem Moment (M = k_M · I); bei M_H fließt der Anlaufstrom I_A.",
+        ],
+        rechnung: [],
+        shapes,
+        tools: [],
+        focus: kl.focus,
+      });
+      for (const st of steps) st.rechnung = umbrechen(st.rechnung);
+      return { steps, results: [], lengths: [], werte };
+    }
 
     nmot = i * n;
     Mmot = Mmax / (i * eta);
@@ -396,7 +436,7 @@ function loese(w: Werte): Solution {
 export const a81: Aufgabentyp = {
   id: "a81",
   titel: "Motorauswahl: Lastzyklus → Getriebe → Kennlinie",
-  text: "Übung 13, A 8.1 a–g: Lastmomente aus dem Drehzahlprofil, Umrechnung über das Getriebe, Arbeitspunkt auf der Motorkennlinie und Prüfung gegen den Verstärker.",
+  text: "Übung 13, A 8.1 a–g und Übungsklausur 5, A 2: Lastmomente aus dem Drehzahlprofil, Umrechnung über das Getriebe, Arbeitspunkt auf der Motorkennlinie und Prüfung gegen den Verstärker.",
   felder,
   loese,
   beispiele: [
@@ -414,6 +454,12 @@ export const a81: Aufgabentyp = {
       titel: "A 8.1 e–g (nur Kennlinie)",
       text: "U13 Folien 28 und 30: Arbeitspunkt n_mot = 5340 min⁻¹, M_mot,max = 9,3·10⁻³ Nm direkt vorgegeben. Musterlösung: n₀,theor = 9627 min⁻¹, I = 0,85 A, U = 11 V, η = 56 %.",
       werte: { quelle: "direkt", nmot: 5340, Mmot: 9.3, kM: 10.9, kn: 875, steig: 461, n0kat: 10200, MHkat: 22.8, Umax: 15, Imax: 2 },
+    },
+    {
+      id: "uk5-a2",
+      titel: "Übungsklausur 5, Aufgabe 2 a–c",
+      text: "Drehzahlprofil Bild 2-1: n = 50 min⁻¹, Rampen 0–2 s und 58–60 s, Pause bis 61 s, J_L = 4·10⁻² kgm², M_const = 0,4 Nm. Musterlösung: M_L = 0,105 Nm; M₁ = 0,505 Nm, M₂ = 0,4 Nm, M₃ = 0,295 Nm, M₄ = 0; M_eff = 0,398 Nm. (Ersatzwert M_L = 0,2 Nm → M_eff = 0,4 Nm.)",
+      werte: { quelle: "last", n: 50, t1: 2, t2: 58, t3: 60, t4: 61, J: 0.04, Mc: 0.4 },
     },
   ],
 };

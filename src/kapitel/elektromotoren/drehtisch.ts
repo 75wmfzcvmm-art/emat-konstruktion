@@ -247,5 +247,11 @@ export const drehtisch: Aufgabentyp = {
       text: "Ersatzwerte aus der Klausur („falls b. nicht gelöst“): max φ̇ = 100 °/s, max φ̈ = 150 °/s². Dazu gibt es keine Musterlösung.",
       werte: { eingabe: "ersatz", vmax: 100, amax: 150, J: 4.9, Mmot: 1.2, eta: 90, n0: 4925, MH: 1.5, UN: 360, ne: 240 },
     },
+    {
+      id: "uk8-a5",
+      titel: "Übungsklausur 8, Aufgabe 5",
+      text: "Drehtisch, Motor direkt an der Drehplatte: 90° in 2 s stoß- und ruckfrei (Polynom 5. Grades), Rast 4 s, J_red = 4,9 kgm², M_max,Motor = 1,2 Nm, η = 90 %, n₀ = 4925 min⁻¹, M_H = 1,5 Nm, U_Nenn = 360 V, n_e = 240 min⁻¹ (gleiche Zahlen wie F16 A5). Musterlösung: A = 16,875 °/s⁵, B = −84,38 °/s⁴, C = 112,5 °/s³; max|φ̇| = 84,6 °/s, max|φ̈| = 129,83 °/s²; M_max = 11,1 Nm; i = 10,28 → 11; φ̇_Mot = 16,24 rad/s, φ̈_Mot = 24,92 rad/s²; M_neu = 1,121 Nm, k_n = 13,681 min⁻¹/V, U = 286,7 V.",
+      werte: { eingabe: "polynom", h: 90, T: 2, tR: 4, Cv: 1.88, Ca: 5.77, J: 4.9, Mmot: 1.2, eta: 90, n0: 4925, MH: 1.5, UN: 360, ne: 240 },
+    },
   ],
 };

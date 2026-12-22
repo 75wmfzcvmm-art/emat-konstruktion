@@ -207,7 +207,9 @@ export function loeseUebertragung(w: Werte): Solution {
       `Einfachster Weg: dieselbe normierte Funktion spiegeln, f̄(z̄) = 1 − f(z̄) mit z̄ = (φ − φĀ)/φN3, φĀ = φP1 + φR2 = ${g(phiAbar(b))}.`,
       fab === fan && lan === lab && pN === pP
         ? `Gleiche Funktion und gleich langer Bereich: die Werte des Anstiegs einfach rückwärts lesen, ${yn}(φĀ + z̄·φN3) = ${yn}H − ${yn}(z̄·φP1).`
-        : `Achtung: Auf dem Aufgabenblatt steht die normierte (steigende) Funktion. Für den Abstieg immer 1 − f(z̄) nehmen.`,
+        : lab !== 0.5
+          ? `Achtung: Mit Wendepunktverschiebung ist die Funktion nicht zentralsymmetrisch. Hilfsblatt 2: dann gilt nur f̄(z̄) = f(1 − z̄) (gespiegelte Anstiegskurve). Die App nimmt 1 − f(z̄) mit λ = ${f(lab, 2)} vom Beginn des Abstiegs aus gezählt (W̄ nach ${f(lab * 100, 0)} % von φN3, wie Musterlösung Übungsklausur 3, A 6 c).`
+          : `Achtung: Auf dem Aufgabenblatt steht die normierte (steigende) Funktion. Für den Abstieg 1 − f(z̄) nehmen (alle Funktionen des Hilfsblatts sind zentralsymmetrisch zum Wendepunkt).`,
       `Ableitungen: ${yn}'(φ) = −${yn}H/φN3·f'(z̄), ${yn}''(φ) = −${yn}H/φN3²·f''(z̄).`,
     ],
     rechnung: tAb.map((r) => zeileText(r, einheit, true, true)),
