@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { type Draft, type Art, neuerEntwurf, beispiele, loese } from "./model";
+import { type Draft, type Art, neuerEntwurf, beispiele, loese, BEISPIEL_HINWEIS } from "./model";
 import { Editor } from "./Editor";
 import { Viewer } from "./Viewer";
 import { KapitelEditor } from "./KapitelEditor";
@@ -184,7 +184,7 @@ export function App() {
             <h2>Beispiele aus Übung und Klausur</h2>
             <div class="list">{bsp.map((d) => (
               <Row title={d.titel} onClick={() => setView({ t: "show", id: d.id, step: 0 })}
-                sub={d.id === "bsp-a32" ? "Werte der Übungsfolie (φ₃ = 140°, auf dem Aufgabenblatt steht 135°). Musterlösung: B₀B = 97 mm, AB = 64 mm" : d.id.startsWith("bsp-kl") ? "Punkte vom echten Lösungsblatt der Probeklausur" : "Zahlen ausgedacht, Vorgehen wie in der Übung"} />
+                sub={BEISPIEL_HINWEIS[d.id] ?? (d.id === "bsp-a32" ? "Werte der Übungsfolie (φ₃ = 140°, auf dem Aufgabenblatt steht 135°). Musterlösung: B₀B = 97 mm, AB = 64 mm" : d.id.startsWith("bsp-kl") ? "Punkte vom echten Lösungsblatt der Probeklausur" : d.id.startsWith("bsp-uk") ? "Punkte vom Lösungsblatt der Übungsklausur (Musterlösung)" : "Zahlen ausgedacht, Vorgehen wie in der Übung")} />
             ))}</div>
           </main>
         </div>

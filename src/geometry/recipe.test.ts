@@ -188,3 +188,22 @@ describe("Zweischlag (Klausur 3b): G aus lFG = 53 mm und lH0G = 44 mm", () => {
     });
   });
 });
+
+describe("Zweischlag mit Länge je Lage (ÜK 3, 2a: Hublänge C₀D)", () => {
+  it("nimmt in jeder Lage die eigene Länge", () => {
+    const C0 = v(0, 100);
+    const K = [v(10, 0), v(-20, 20), v(-35, 50)];
+    const sol = solveZweischlag({
+      searched: { letter: "D" },
+      a: { name: { letter: "C", idx: "0" }, points: [C0], fixed: true, len: 84, lens: [84, 68, 62] },
+      b: { name: { letter: "K" }, points: K, fixed: false, len: 85 },
+      seite: 1,
+    });
+    expect(sol.error).toBeUndefined();
+    [84, 68, 62].forEach((l, j) => {
+      expect(dist(sol.results[j].p, C0)).toBeCloseTo(l, 6);
+      expect(dist(sol.results[j].p, K[j])).toBeCloseTo(85, 6);
+    });
+    expect(sol.steps[0].text[0]).toMatch(/84,0 mm \(Lage 1\), 68,0 mm \(Lage 2\), 62,0 mm \(Lage 3\)/);
+  });
+});

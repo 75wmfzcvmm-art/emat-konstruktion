@@ -1,5 +1,5 @@
 /** Eingabemodell einer Aufgabe (so, wie man sie im Formular ausfüllt) und Umwandlung in den Löser. */
-import type { Vec } from "../geometry/vec";
+import { type Vec, rotate } from "../geometry/vec";
 import { type Name, type Task, type ZweischlagTask, type Solution, solveTask, solveZweischlag, pretty } from "../geometry/recipe";
 
 export type Art = "kreis" | "gerade" | "zweischlag";
@@ -22,7 +22,13 @@ export type Draft = {
   lagenNr: number[]; // z. B. [1,2,3] oder [1,3]
   gerade: { punkt: Name; winkel: number };
   alleLagen: boolean;
-  zweischlag: { a: { name: Name; fest: boolean; len: number }; b: { name: Name; fest: boolean; len: number }; seite: 1 | -1; lagen: number };
+  /** lens (optional): eigene Länge je Lage, z. B. Hublängen eines Zylinders; sonst gilt len in allen Lagen. */
+  zweischlag: {
+    a: { name: Name; fest: boolean; len: number; lens?: number[] };
+    b: { name: Name; fest: boolean; len: number; lens?: number[] };
+    seite: 1 | -1;
+    lagen: number;
+  };
   massstab: string; // nur zur Anzeige, z. B. "1:1"
   punkte: Record<string, Vec | undefined>;
   geaendert: number;
@@ -114,8 +120,8 @@ export function loese(d: Draft): Solution {
       const z = d.zweischlag;
       const t: ZweischlagTask = {
         searched: d.gesucht,
-        a: { name: z.a.name, fixed: z.a.fest, len: z.a.len, points: z.a.fest ? [P("za.0")] : range.map((j) => P(`za.${j}`)) },
-        b: { name: z.b.name, fixed: z.b.fest, len: z.b.len, points: z.b.fest ? [P("zb.0")] : range.map((j) => P(`zb.${j}`)) },
+        a: { name: z.a.name, fixed: z.a.fest, len: z.a.len, lens: z.a.lens, points: z.a.fest ? [P("za.0")] : range.map((j) => P(`za.${j}`)) },
+        b: { name: z.b.name, fixed: z.b.fest, len: z.b.len, lens: z.b.lens, points: z.b.fest ? [P("zb.0")] : range.map((j) => P(`zb.${j}`)) },
         seite: z.seite,
       };
       return solveZweischlag(t);
@@ -211,5 +217,152 @@ export function beispiele(): Draft[] {
     bekannt: { name: nm("I"), fest: false },
     punkte: { z: K.H0, "k.0": K.I1, "k.1": K.I2, "k.2": K.I3 },
   };
-  return [a32, a31, kl3, kl3b, kl3c];
+  return [a32, a31, kl3, kl3b, kl3c, ...uebungsklausuren()];
 }
+
+/**
+ * Lagensynthese-Aufgaben der 8 Übungsklausuren (Dezember-Download, mit Musterlösung).
+ * Punkte aus den Musterlösungsblättern ausgemessen (Papier-mm, Ursprung unten links, y nach oben;
+ * Vektorgrafik über page.get_drawings(), Rasterbilder über Kreisanpassung an die Pixel).
+ * Übungsklausur 8, Aufgabe 3 ist dieselbe Aufgabe wie Klausur F16, Aufgabe 3 (bsp-kl3a … c).
+ * Übungsklausuren 5 und 6 haben keine Lagensynthese.
+ */
+function uebungsklausuren(): Draft[] {
+  // ÜK 1, Aufgabe 7b (ML S. 12, M 1:1): Schwinge B0B in Lage 2 und 3 gleich ("2 = 3"), 45° im Uhrzeigersinn (Linien abgelesen 44,6°, die Musterlösung dreht A₂, A₃ um 45°) gegenüber Lage 1
+  const uk1: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk1-7b",
+    titel: "Übungsklausur 1, Aufgabe 7 b: Gelenk B auf der Schwinge B₀B",
+    gesucht: nm("B"),
+    ebenen: ["Koppel AB", "Schwinge B0B"],
+    bezug: "dreh",
+    zentrum: nm("B", "0"),
+    winkel: { modus: "ab1", w12: 45, w2x: 45, sinn: -1 },
+    bekannt: { name: nm("A"), fest: false },
+    alleLagen: true,
+    punkte: { z: { x: 148.0, y: 78.0 }, "k.0": { x: 123.6, y: 126.5 }, "k.1": { x: 159.3, y: 150.7 }, "k.2": { x: 138.2, y: 176.4 } },
+  };
+  // ÜK 2, Aufgabe 7a (ML S. 19, M 1:10, Blatt quer): B auf der Schwinge B0C (b), Bezugslage 2, Winkel aus C1, C2, C3
+  const uk2: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk2-7a",
+    titel: "Übungsklausur 2, Aufgabe 7 a: Gelenk B₂ (Dachfenster, M 1:10)",
+    gesucht: nm("B"),
+    ebenen: ["Koppel a (AB)", "Schwinge b (B0B, fest mit B0C)"],
+    bezug: "dreh",
+    zentrum: nm("B", "0"),
+    winkel: { modus: "folge", w12: 41.3, w2x: 61.0, sinn: -1 },
+    bekannt: { name: nm("A"), fest: false },
+    bezugslage: 1,
+    massstab: "1:10",
+    punkte: { z: { x: 128.7, y: 137.5 }, "k.0": { x: 162.7, y: 42.3 }, "k.1": { x: 130.7, y: 49.5 }, "k.2": { x: 131.6, y: 74.9 } },
+  };
+  // ÜK 3, Aufgabe 2a (ML S. 7, M 1:1, Rasterbild): erst D aus Hublänge C0D und lKD = 85 mm, dann B über Gestellwechsel
+  const K3a = [{ x: 96.03, y: 79.46 }, { x: 52.93, y: 118.46 }, { x: 36.2, y: 164.81 }];
+  const uk3d: Draft = {
+    ...neuerEntwurf("zweischlag"),
+    id: "bsp-uk3-2a-d",
+    titel: "Übungsklausur 3, Aufgabe 2 a (1): Gelenk D aus Hublänge und l_KD",
+    gesucht: nm("D"),
+    zweischlag: { a: { name: nm("C", "0"), fest: true, len: 84, lens: [84, 68, 62] }, b: { name: nm("K"), fest: false, len: 85 }, seite: 1, lagen: 3 },
+    punkte: { "za.0": { x: 80.34, y: 242.28 }, "zb.0": K3a[0], "zb.1": K3a[1], "zb.2": K3a[2] },
+  };
+  const D = loese(uk3d).results.map((r) => r.p);
+  const uk3b: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk3-2a-b",
+    titel: "Übungsklausur 3, Aufgabe 2 a (2): Gelenk B₁ (Gestellwechsel, Bezug KD)",
+    gesucht: nm("B"),
+    ebenen: ["Koppel KDB", "Schwinge B0B"],
+    bezug: "ebene",
+    merk: [nm("K"), nm("D")],
+    bekannt: { name: nm("B", "0"), fest: true },
+    punkte: D.length === 3
+      ? { "k.0": { x: 180.31, y: 177.26 }, "p.0": K3a[0], "q.0": D[0], "p.1": K3a[1], "q.1": D[1], "p.2": K3a[2], "q.2": D[2] }
+      : {},
+  };
+  // ÜK 3, Aufgabe 2b (ML S. 9, M 1:1): Schwinge A0A dreht im Uhrzeigersinn, φ12 ≈ 9°, φ23 ≈ 8° (aus der Zeichnung abgelesen)
+  const uk3a: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk3-2b",
+    titel: "Übungsklausur 3, Aufgabe 2 b: Gelenk A₁ auf der Schwinge A₀A",
+    gesucht: nm("A"),
+    ebenen: ["Koppel AK", "Schwinge A0A"],
+    bezug: "dreh",
+    zentrum: nm("A", "0"),
+    winkel: { modus: "folge", w12: 9, w2x: 8, sinn: -1 },
+    bekannt: { name: nm("K"), fest: false },
+    punkte: { z: { x: 161.05, y: 207.46 }, "k.0": { x: 96.38, y: 83.97 }, "k.1": { x: 53.07, y: 123.15 }, "k.2": { x: 36.29, y: 169.75 } },
+  };
+  // ÜK 4, Aufgabe 3 (Aufgabenblatt S. 9, M 1:16, Rasterbild; das Bild in der Musterlösung ist auf 90 % verkleinert).
+  // Glied 2 dreht um A0: Δψ12 = −11,9°, Δψ23 = −25,4°; Glied 4 dreht um B0: Δφ12 = +109,5°, Δφ23 = +58,1°.
+  const B0 = { x: 119.44, y: 192.3 }, B1 = { x: 139.6, y: 192.6 }, C1 = { x: 177.9, y: 192.6 };
+  const phi = [0, 109.5, 167.6];
+  const Bj = phi.map((f) => rotate(B1, B0, f)), Cj = phi.map((f) => rotate(C1, B0, f));
+  const uk4a: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk4-3a",
+    titel: "Übungsklausur 4, Aufgabe 3 a: Gelenk A₃ (Garagentor, M 1:16)",
+    gesucht: nm("A"),
+    ebenen: ["Glied 2 (A0A)", "Koppel 3 (AB)"],
+    bezug: "dreh",
+    zentrum: nm("A", "0"),
+    winkel: { modus: "folge", w12: 11.9, w2x: 25.4, sinn: -1 },
+    bekannt: { name: nm("B"), fest: false },
+    bezugslage: 2,
+    alleLagen: true,
+    massstab: "1:16",
+    punkte: { z: { x: 57.48, y: 193.14 }, "k.0": Bj[0], "k.1": Bj[1], "k.2": Bj[2] },
+  };
+  const rA = loese(uk4a).results; // Reihenfolge: A3, A1, A2
+  const Aj = rA.length === 3 ? [rA[1].p, rA[2].p, rA[0].p] : [];
+  const Ej = [{ x: 61.1, y: 189.9 }, { x: 60.8, y: 136.3 }, { x: 60.8, y: 85.8 }];
+  const uk4b: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk4-3b",
+    titel: "Übungsklausur 4, Aufgabe 3 b: Gelenk D₃ am Torblatt (Gestellwechsel, M 1:16)",
+    gesucht: nm("D"),
+    ebenen: ["Glied 2 (A0AD)", "Torblatt 6 (C, E)"],
+    bezug: "ebene",
+    merk: [nm("C"), nm("E")],
+    bekannt: { name: nm("A"), fest: false },
+    bezugslage: 2,
+    massstab: "1:16",
+    punkte: Aj.length === 3
+      ? Object.fromEntries([0, 1, 2].flatMap((j) => [[`k.${j}`, Aj[j]], [`p.${j}`, Cj[j]], [`q.${j}`, Ej[j]]]))
+      : {},
+  };
+  // ÜK 7, Aufgabe 3a (ML S. 6, Rasterbild ohne Maßstab): Gestellgelenke des Glasspeisers aus drei Koppellagen
+  const uk7a: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk7-3a-a0",
+    titel: "Übungsklausur 7, Aufgabe 3 a: Gestellgelenk A₀ (Glasspeiser)",
+    gesucht: nm("A", "0"),
+    ebenen: ["Gestell", "Schwinge A0A"],
+    bekannt: { name: nm("A"), fest: false },
+    punkte: { "k.0": { x: 98.12, y: 162.28 }, "k.1": { x: 129.08, y: 160.25 }, "k.2": { x: 154.87, y: 177.46 } },
+  };
+  const uk7b: Draft = {
+    ...neuerEntwurf("kreis"),
+    id: "bsp-uk7-3a-b0",
+    titel: "Übungsklausur 7, Aufgabe 3 a: Gestellgelenk B₀ (Glasspeiser)",
+    gesucht: nm("B", "0"),
+    ebenen: ["Gestell", "Schwinge B0B"],
+    bekannt: { name: nm("B"), fest: false },
+    punkte: { "k.0": { x: 114.81, y: 168.88 }, "k.1": { x: 146.7, y: 161.88 }, "k.2": { x: 155.75, y: 195.13 } },
+  };
+  return [uk1, uk2, uk3d, uk3b, uk3a, uk4a, uk4b, uk7a, uk7b];
+}
+
+/** Untertitel für die Beispiele der Übungsklausuren (Quelle + Musterlösung). */
+export const BEISPIEL_HINWEIS: Record<string, string> = {
+  "bsp-uk1-7b": "Punkte vom Lösungsblatt der Übungsklausur 1. Musterlösung: AB = 58 mm, B₀B = 65 mm (die Zeichnung der Musterlösung selbst ergibt ca. 66 mm / 66 mm)",
+  "bsp-uk2-7a": "Punkte vom Lösungsblatt der Übungsklausur 2. Musterlösung: l_a = AB = 900 mm, l_b = B₀B = 310 mm",
+  "bsp-uk3-2a-d": "Punkte vom Lösungsblatt der Übungsklausur 3. Hublängen 84 / 68 / 62 mm, l_KD = 85 mm",
+  "bsp-uk3-2a-b": "Punkte vom Lösungsblatt der Übungsklausur 3. Musterlösung: l₂ = B₀B = 54 mm, l_DB = 18,5 mm",
+  "bsp-uk3-2b": "Punkte vom Lösungsblatt der Übungsklausur 3. Musterlösung: l₁ = A₀A = 55,6 mm, l_AK = 83 mm",
+  "bsp-uk4-3a": "Punkte vom Lösungsblatt der Übungsklausur 4. Musterlösung: A₀A = 45 mm (720 mm), AB = 39,5 mm (632 mm)",
+  "bsp-uk4-3b": "Punkte vom Lösungsblatt der Übungsklausur 4. Musterlösung: AD = 20 mm (320 mm), DC = 57 mm (912 mm), ∢DCE = 8°",
+  "bsp-uk7-3a-a0": "Punkte vom Lösungsblatt der Übungsklausur 7 (ohne Maßstab). Musterlösung: A₀ wie eingezeichnet",
+  "bsp-uk7-3a-b0": "Punkte vom Lösungsblatt der Übungsklausur 7 (ohne Maßstab). Musterlösung: B₀ wie eingezeichnet",
+};

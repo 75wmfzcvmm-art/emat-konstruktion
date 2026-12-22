@@ -468,8 +468,9 @@ export function solveTask(task: Task): Solution {
 
 export type ZweischlagTask = {
   searched: Name;
-  a: { name: Name; points: Vec[]; fixed: boolean; len: number };
-  b: { name: Name; points: Vec[]; fixed: boolean; len: number };
+  /** len = Abstand zum gesuchten Punkt; lens (optional) = eigener Abstand je Lage, z. B. Hublängen eines Zylinders. */
+  a: { name: Name; points: Vec[]; fixed: boolean; len: number; lens?: number[] };
+  b: { name: Name; points: Vec[]; fixed: boolean; len: number; lens?: number[] };
   /** Gesuchter Punkt liegt links (+1) oder rechts (-1) der Richtung a→b (in Lage 1), danach stetig fortgesetzt. */
   seite: 1 | -1;
 };
@@ -480,6 +481,9 @@ export function solveZweischlag(task: ZweischlagTask): Solution {
   const results: Result[] = [];
   const n = Math.max(task.a.points.length, task.b.points.length);
   const at = (o: ZweischlagTask["a"], j: number) => (o.fixed ? o.points[0] : o.points[j]);
+  const lenAt = (o: ZweischlagTask["a"], j: number) => o.lens?.[j] ?? o.len;
+  const lenText = (o: ZweischlagTask["a"]) =>
+    o.lens && o.lens.length ? `${o.lens.slice(0, n).map((l, j) => `${mm(l)} (Lage ${j + 1})`).join(", ")}` : mm(o.len);
   const given: Shape[] = [];
   for (const o of [task.a, task.b]) {
     if (o.fixed) given.push({ t: "point", p: o.points[0], label: lageLabel(o.name, 0, true), role: "given" });
@@ -490,7 +494,7 @@ export function solveZweischlag(task: ZweischlagTask): Solution {
     rezept: 1,
     title: "Gegebenes einzeichnen",
     text: [
-      `Gesucht: Gelenk ${S} in jeder Lage. Es hat den Abstand ${mm(task.a.len)} von ${prettyName(task.a.name)} und ${mm(task.b.len)} von ${prettyName(task.b.name)}.`,
+      `Gesucht: Gelenk ${S} in jeder Lage. Es hat den Abstand ${lenText(task.a)} von ${prettyName(task.a.name)} und ${lenText(task.b)} von ${prettyName(task.b.name)}.`,
       `Darum liegt ${S} im Schnittpunkt zweier Kreise (Zweischlag).`,
     ],
     shapes: given,
@@ -501,7 +505,8 @@ export function solveZweischlag(task: ZweischlagTask): Solution {
   for (let j = 0; j < n; j++) {
     const A = at(task.a, j), B = at(task.b, j);
     const AL = lageLabel(task.a.name, j, task.a.fixed), BL = lageLabel(task.b.name, j, task.b.fixed);
-    const cand = circleCircle(A, task.a.len, B, task.b.len);
+    const la = lenAt(task.a, j), lb = lenAt(task.b, j);
+    const cand = circleCircle(A, la, B, lb);
     if (cand.length === 0) return { steps, results, lengths: [], error: `Lage ${j + 1}: Die Kreise schneiden sich nicht – die Längen passen nicht zusammen.` };
     let G: Vec;
     if (prev) G = cand.reduce((best, c) => (dist(c, prev!) < dist(best, prev!) ? c : best));
@@ -512,25 +517,25 @@ export function solveZweischlag(task: ZweischlagTask): Solution {
       {
         rezept: 5,
         title: `Lage ${j + 1}: Kreis um ${pretty(AL)}`,
-        text: [`Zirkel auf ${mm(task.a.len)} öffnen (am Geodreieck abmessen), in ${pretty(AL)} einstechen und einen Bogen dort schlagen, wo ${S} ungefähr liegt.`],
-        shapes: [{ t: "arc", c: A, r: task.a.len, ...arcAround(A, G, 16), role: "help" }],
-        tools: [{ t: "zirkel", center: A, r: task.a.len, at: angleOf(A, G) }],
+        text: [`Zirkel auf ${mm(la)} öffnen (am Geodreieck abmessen), in ${pretty(AL)} einstechen und einen Bogen dort schlagen, wo ${S} ungefähr liegt.`],
+        shapes: [{ t: "arc", c: A, r: la, ...arcAround(A, G, 16), role: "help" }],
+        tools: [{ t: "zirkel", center: A, r: la, at: angleOf(A, G) }],
         focus: [A, B, G],
       },
       {
         rezept: 5,
         title: `Lage ${j + 1}: Kreis um ${pretty(BL)}`,
         text: [
-          `Zirkel auf ${mm(task.b.len)} öffnen, in ${pretty(BL)} einstechen und den ersten Bogen kreuzen.`,
+          `Zirkel auf ${mm(lb)} öffnen, in ${pretty(BL)} einstechen und den ersten Bogen kreuzen.`,
           cand.length > 1 ? `Es gibt zwei Schnittpunkte. Nimm den, der zur Skizze passt (hier markiert). Das ist ${pretty(GL)}.` : `Der Schnittpunkt ist ${pretty(GL)}.`,
         ],
         shapes: [
-          { t: "arc", c: B, r: task.b.len, ...arcAround(B, G, 16), role: "help" },
+          { t: "arc", c: B, r: lb, ...arcAround(B, G, 16), role: "help" },
           { t: "point", p: G, label: GL, role: "result" },
           { t: "seg", a: A, b: G, role: "link" },
           { t: "seg", a: B, b: G, role: "link" },
         ],
-        tools: [{ t: "zirkel", center: B, r: task.b.len, at: angleOf(B, G) }],
+        tools: [{ t: "zirkel", center: B, r: lb, at: angleOf(B, G) }],
         focus: [A, B, G],
       },
     );
