@@ -132,7 +132,7 @@ export function loeseFreiheitsgrad(w: Werte): Solution {
 export const freiheitsgradTyp: Aufgabentyp = {
   id: "freiheitsgrad",
   titel: "Getriebefreiheitsgrad (Laufgrad)",
-  text: "Laufgrad F aus Gliedern und Gelenken – A 1.3 (Übung 1), Klausur Aufgabe 1 d (Strandbeest).",
+  text: "Laufgrad F aus Gliedern und Gelenken – A 1.3 (Übung 1), Klausur F16 A 1 d, Übungsklausuren 1, 2, 3, 5, 7, 8 (Aufgabe 1).",
   felder: (w) => [
     { key: "bauform", kind: "wahl", label: "Bauform", standard: "eben", optionen: [
       { wert: "eben", text: "eben / sphärisch (3)" },
@@ -155,6 +155,42 @@ export const freiheitsgradTyp: Aufgabentyp = {
       id: "strandbeest",
       titel: "Klausur F16, Aufgabe 1 d: Strandbeest",
       text: "Probeklausur KL_EMAT_F16 / Klausurhinweise Folie 7. 7 einfache Gelenke (A₀, B, C, D, G, H, I) und 6 Doppelgelenke (A, F, B₀, E, H₀, J). Zweite Falle: Die Kurbel A–A₀–F ist EIN (ternäres) Glied. Musterlösung: n = 14, g = 19, F = 1.",
+      werte: { bauform: "eben", n: 14, g1: 7, gd: 6, g2: 0, p: 0, s: 0, fid: 0 },
+    },
+    {
+      id: "uk1-1d",
+      titel: "Übungsklausur 1, Aufgabe 1 d",
+      text: "Kurbelschwinge + Planetengetriebe + Kurvengetriebe: n = 9, g = 13 (darunter 3 Wälzgelenke W, 1 Kurvengelenk K mit f = 2, 1 Schubgelenk). Musterlösung: F = 3·(9 − 1) − 3·13 + Σ13 + 3 = 1. Hier ausführlich: Kurvengelenk f = 2 (Σfᵢ = 14), Rolle dreht frei (f_id = 1) und p = 3 Räderpaare – das gibt dasselbe F = 1.",
+      werte: { bauform: "eben", n: 9, g1: 12, gd: 0, g2: 1, p: 3, s: 0, fid: 1 },
+    },
+    {
+      id: "uk2-1d",
+      titel: "Übungsklausur 2, Aufgabe 1 d",
+      text: "Dachfenster mit Gasdruckfeder. Musterlösung: F = 3·(10 − 1) − 3·13 + Σ13 = 1 (Doppelgelenke sind in g = 13 schon doppelt gezählt).",
+      werte: { bauform: "eben", n: 10, g1: 13, gd: 0, g2: 0, p: 0, s: 0, fid: 0 },
+    },
+    {
+      id: "uk3-1d",
+      titel: "Übungsklausur 3, Aufgabe 1 d",
+      text: "Musterlösung: n = 16, g = 22, Σfᵢ = 22 (jedes Gelenk f = 1) → F = 45 − 66 + 22 = 1.",
+      werte: { bauform: "eben", n: 16, g1: 22, gd: 0, g2: 0, p: 0, s: 0, fid: 0 },
+    },
+    {
+      id: "uk5-1",
+      titel: "Übungsklausur 5, Aufgabe 1",
+      text: "Musterlösung: n = 6, g = 7, Σfᵢ = 7 → F = 15 − 21 + 7 = 1.",
+      werte: { bauform: "eben", n: 6, g1: 7, gd: 0, g2: 0, p: 0, s: 0, fid: 0 },
+    },
+    {
+      id: "uk7-1d",
+      titel: "Übungsklausur 7, Aufgabe 1 d: Baggerarm",
+      text: "Mobilbagger mit Hydraulikzylindern (Zylinder = 2 Glieder mit Schubgelenk). Musterlösung: F = 3·(15 − 1) − 3·19 + 19 = 4 – vier Antriebe (Zylinder bzw. Drehantrieb).",
+      werte: { bauform: "eben", n: 15, g1: 19, gd: 0, g2: 0, p: 0, s: 0, fid: 0 },
+    },
+    {
+      id: "uk8-1",
+      titel: "Übungsklausur 8, Aufgabe 1: Strandbeest",
+      text: "Gleiches Bein wie in der Probeklausur F16. Musterlösung: n = 14, g = 19, F = 3·(n − 1) − 3·g + Σf = 1.",
       werte: { bauform: "eben", n: 14, g1: 7, gd: 6, g2: 0, p: 0, s: 0, fid: 0 },
     },
     {

@@ -288,6 +288,7 @@ export const schubTyp: Aufgabentyp = {
     { id: "sk", titel: "A 2.1: Schubkurbel", text: "U2 Folie 11 (l1 = 12, l2 = 20, e = 5). Musterlösung: 12 + 5 < 20 → umlauffähig, Schubkurbel.", werte: { bauform: "schubkurbel", l1: 12, l2: 20, e: 5, phi: 60 } },
     { id: "ksl", titel: "A 2.1: Kurbelschleife", text: "U2 Folie 14 (l1 = 20, l4 = 12, e = 2). Musterlösung: 12 + 2 < 20 → umlauffähig, Kurbelschleife.", werte: { bauform: "schleife", l1: 20, l4: 12, e: 2, phi: 60 } },
     { id: "ssl", titel: "A 2.1: Schwingschleife", text: "U2 Folie 12 (l1 = 20, l4 = 25, e = 10). Musterlösung: 20 + 10 > 25 → totalschwingfähig, Schwingschleife.", werte: { bauform: "schleife", l1: 20, l4: 25, e: 10, phi: 60 } },
+    { id: "uk7-1b", titel: "Übungsklausur 7, Aufgabe 1 b", text: "Kurbel 22 mm, Gestell 44 mm, Versatz e = 18 mm (die 31 mm im Bild sind nicht e – „Korrekte Wahl von e“). Musterlösung: l_min + e = 22 + 18 = 40 mm ≤ 44 mm = l′ → umlauffähig.", werte: { bauform: "schleife", l1: 22, l4: 44, e: 18, phi: 60 } },
     { id: "ds", titel: "A 2.1: Doppelschleife / Kreuzschubkurbel", text: "U2 Folie 11 und 15: 2 Schubgelenke, Winkel ε ≠ 0 → umlauffähig (Winkel 50° wie δ im Aufgabenblatt A 2.1, S. 2).", werte: { bauform: "zweischub", eps: 50 } },
   ],
 };
