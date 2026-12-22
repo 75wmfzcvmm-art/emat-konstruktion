@@ -3,6 +3,7 @@ import type { Aufgabentyp, Feld, Werte } from "../kapitel/types";
 import { istPunkt, fehlend } from "../kapitel/types";
 import { fmt } from "../geometry/vec";
 import { PhotoPicker } from "./PhotoPicker";
+import { T } from "./Tief";
 
 const zahlText = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? String(n).replace(".", ",") : "");
 const parse = (s: string) => {
@@ -14,26 +15,26 @@ function FeldView({ f, w, set }: { f: Feld; w: Werte; set: (k: string, v: Werte[
   if (f.kind === "wahl") {
     return (
       <div class="formrow">
-        <div class="formlabel">{f.label}</div>
+        <div class="formlabel"><T s={f.label} /></div>
         {f.optionen.length <= 3 ? (
           <div class="seg">
             {f.optionen.map((o) => (
-              <button class={(w[f.key] ?? f.standard) === o.wert ? "on" : ""} onClick={() => set(f.key, o.wert)}>{o.text}</button>
+              <button class={(w[f.key] ?? f.standard) === o.wert ? "on" : ""} onClick={() => set(f.key, o.wert)}><T s={o.text} /></button>
             ))}
           </div>
         ) : (
           <select value={String(w[f.key] ?? f.standard)} onChange={(e) => set(f.key, (e.target as HTMLSelectElement).value)}>
-            {f.optionen.map((o) => <option value={o.wert}>{o.text}</option>)}
+            {f.optionen.map((o) => <option value={o.wert}>{o.text.replace(/_/g, "")}</option>)}
           </select>
         )}
-        {f.hint && <div class="hint">{f.hint}</div>}
+        {f.hint && <div class="hint"><T s={f.hint} /></div>}
       </div>
     );
   }
   if (f.kind === "zahl") {
     return (
       <label class="formrow inline">
-        <span class="formlabel">{f.label}{f.hint && <small>{f.hint}</small>}</span>
+        <span class="formlabel"><T s={f.label} />{f.hint && <small><T s={f.hint} /></small>}</span>
         <span class="unit">
           <input inputMode="decimal" value={zahlText(w[f.key])} placeholder="–"
             onChange={(e) => set(f.key, parse((e.target as HTMLInputElement).value))} />
@@ -50,7 +51,7 @@ function FeldView({ f, w, set }: { f: Feld; w: Werte; set: (k: string, v: Werte[
   };
   return (
     <div class={"formrow inline" + (p ? "" : " missing")}>
-      <span class="formlabel">{f.label}{f.hint && <small>{f.hint}</small>}</span>
+      <span class="formlabel"><T s={f.label} />{f.hint && <small><T s={f.hint} /></small>}</span>
       <span class="xy">
         <input inputMode="decimal" aria-label={f.label + " x"} placeholder="x" value={p ? fmt(p.x) : ""} onChange={(e) => setAx("x", (e.target as HTMLInputElement).value)} />
         <input inputMode="decimal" aria-label={f.label + " y"} placeholder="y" value={p ? fmt(p.y) : ""} onChange={(e) => setAx("y", (e.target as HTMLInputElement).value)} />
@@ -76,7 +77,7 @@ export function KapitelEditor({ typ, werte, set, onSolve }: {
 
   return (
     <main class="editor">
-      <p class="hint lead2">{typ.text}</p>
+      <p class="hint lead2"><T s={typ.text} /></p>
       {rest.length > 0 && (
         <>
           <h2>Werte aus der Aufgabe</h2>

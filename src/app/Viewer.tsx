@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Shape, Solution, Tool } from "../geometry/recipe";
 import { pretty } from "../geometry/recipe";
 import { type Vec, rad, fmt } from "../geometry/vec";
+import { T, TSvg } from "./Tief";
 
 /** Bildschirmkoordinaten: x nach rechts, y nach unten (Papier-mm mit gespiegeltem y). */
 const S = (p: Vec): Vec => ({ x: p.x, y: -p.y });
@@ -93,7 +94,7 @@ function ShapeView({ s, box, fresh, fs }: { s: Shape; box: Box; fresh: boolean; 
       return (
         <g class={cls}>
           <path d={arcPath(s.c, s.r, s.from, s.from + s.sweep)} fill="none" stroke={c} stroke-width={1.3} vector-effect="non-scaling-stroke" />
-          <text x={t.x} y={t.y} font-size={fs * 0.8} fill={c} text-anchor="middle" dominant-baseline="middle" class="lbl">{s.text}</text>
+          <text x={t.x} y={t.y} font-size={fs * 0.8} fill={c} text-anchor="middle" dominant-baseline="middle" class="lbl"><TSvg s={s.text} fs={fs * 0.8} /></text>
         </g>
       );
     }
@@ -118,7 +119,7 @@ function ShapeView({ s, box, fresh, fs }: { s: Shape; box: Box; fresh: boolean; 
     }
     case "text": {
       const p = S(s.p);
-      return <text class={cls + " lbl"} x={p.x} y={p.y} font-size={fs * (s.size ?? 0.8)} fill={c} text-anchor="middle" dominant-baseline="middle">{s.text}</text>;
+      return <text class={cls + " lbl"} x={p.x} y={p.y} font-size={fs * (s.size ?? 0.8)} fill={c} text-anchor="middle" dominant-baseline="middle"><TSvg s={s.text} fs={fs * (s.size ?? 0.8)} /></text>;
     }
   }
 }
@@ -229,7 +230,8 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
   const cur = sol.steps[step];
   const all = useMemo(() => sol.steps.flatMap((s) => s.shapes.flatMap(shapePoints)), [sol]);
   const target = useMemo(() => {
-    const pts = ganz || !cur ? all : [...cur.focus, ...cur.tools.flatMap(toolPoints)];
+    const eigen = cur ? [...cur.focus, ...cur.tools.flatMap(toolPoints)] : [];
+    const pts = ganz || !eigen.length ? all : eigen;
     return bbox(pts, 14, 70, aspect);
   }, [ganz, cur, all, aspect]);
   const [box, setBox] = useState<Box>(target);
@@ -344,14 +346,14 @@ export function Viewer({ sol, step, onStep }: { sol: Solution; step: number; onS
             <span class={`chip r${cur.rezept ?? 0}`}>{cur.chip ?? (cur.rezept ? REZEPT[cur.rezept] : "")}</span>
             <span>Schritt {step + 1} / {sol.steps.length}</span>
           </div>
-          <h3>{cur.title}</h3>
-          <ul>{cur.text.map((t) => <li>{t}</li>)}</ul>
-          {cur.rechnung && cur.rechnung.length > 0 && <div class="rechnung">{cur.rechnung.map((z) => <div>{z}</div>)}</div>}
+          <h3><T s={cur.title} /></h3>
+          <ul>{cur.text.map((t) => <li><T s={t} /></li>)}</ul>
+          {cur.rechnung && cur.rechnung.length > 0 && <div class="rechnung">{cur.rechnung.map((z) => <div><T s={z} /></div>)}</div>}
           {step === sol.steps.length - 1 && (
             <div class="results">
-              {sol.results.map((r) => <div><b>{pretty(r.label)}</b> {r.text.replace(pretty(r.label) + " = ", "= ")}</div>)}
-              {sol.lengths.map((l) => <div>{l.name}: <b>{fmt(l.mm)} mm</b></div>)}
-              {sol.werte?.map((l) => <div>{l.name}: <b>{l.wert}</b></div>)}
+              {sol.results.map((r) => <div><b>{pretty(r.label)}</b> <T s={r.text.replace(pretty(r.label) + " = ", "= ")} /></div>)}
+              {sol.lengths.map((l) => <div><T s={l.name} />: <b>{fmt(l.mm)} mm</b></div>)}
+              {sol.werte?.map((l) => <div><T s={l.name} />: <b><T s={l.wert} /></b></div>)}
             </div>
           )}
           </div>

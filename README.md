@@ -4,7 +4,21 @@ Lern-App für die zeichnerischen Aufgaben in **Elektromechanische Antriebstechni
 Du fotografierst das Lösungsblatt, tippst die gegebenen Punkte an, und die App zeigt dir Schritt für Schritt,
 wo du **Geodreieck, Zirkel und Lineal** ansetzt, auf einem sauberen Nachbau der Aufgabe mit allen Maßen in mm.
 
-Stand: **Lagensynthese** nach dem Rezept aus der 3./4. Übung:
+Kapitel (jeweils mit Beispielen aus Übung und Probeklausur, getestet gegen die Musterlösungen):
+
+| Nr | Kapitel | Inhalt |
+|---|---|---|
+| 0 | Getriebesystematik | Freiheitsgrad, Grashof, Schubkurbel/Schleife |
+| 1 | Lagensynthese | Zwei-/Dreilagensynthese, Zweischlag (Rezept siehe unten) |
+| 2 | Totlagen | Totlagenanalyse, klassische und Alt'sche Synthese, Schubkurbel rechnerisch |
+| 3 | Geschwindigkeiten | Momentanpol, gedrehte Geschwindigkeiten, Satz von Euler, Übersetzung über Relativpole |
+| 4 | Beschleunigungen | Satz von Euler, Sechsglied, Relativbeschleunigung mit Coriolis |
+| 5 | Kurvengetriebe | Übertragungsfunktionen und Kennwerte, Flocke, Rollenmittelpunktsbahn |
+| 6 | Elektromotoren | Motorauswahl aus dem Lastzyklus, Drehtisch, Katalogdaten |
+
+Jedes Kapitel liegt in `src/kapitel/<id>/` und erfüllt die Schnittstelle in `src/kapitel/types.ts`.
+
+Lagensynthese nach dem Rezept aus der 3./4. Übung:
 
 1. gesuchtes Gelenk bestimmen
 2. Ebenen bestimmen, die das Gelenk verbindet
@@ -24,7 +38,7 @@ Zusätzlich gibt es den **Zweischlag** (Punkt aus zwei Gliedlängen).
 ```bash
 npm install
 npm run dev     # http://localhost:5173/emat-konstruktion/
-npm test        # Geometrie-Tests
+npm test        # alle Kapitel-Tests
 npm run build
 ```
 

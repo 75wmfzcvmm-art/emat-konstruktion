@@ -1,8 +1,9 @@
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { type Draft, type Art, neuerEntwurf, beispiele, loese } from "./model";
 import { Editor } from "./Editor";
 import { Viewer } from "./Viewer";
 import { KapitelEditor } from "./KapitelEditor";
+import { T } from "./Tief";
 import { KAPITEL, findeTyp } from "../kapitel";
 import { startWerte, type Werte } from "../kapitel/types";
 
@@ -37,7 +38,7 @@ function Row({ title, sub, onClick, nr, danger }: { title: string; sub?: string;
     <div class="listrow">
       <button class="rowmain" onClick={onClick}>
         {nr !== undefined && <span class="badge">{nr}</span>}
-        <span class="rowtext"><b>{title}</b>{sub && <span>{sub}</span>}</span>
+        <span class="rowtext"><b><T s={title} /></b>{sub && <span><T s={sub} /></span>}</span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       {danger && <button class="rowdel" onClick={danger} aria-label="löschen">Löschen</button>}
@@ -45,11 +46,12 @@ function Row({ title, sub, onClick, nr, danger }: { title: string; sub?: string;
   );
 }
 
-function Header({ back, title, onBack }: { back?: string; title: string; onBack?: () => void }) {
+function Header({ back, title, onBack, action }: { back?: string; title: string; onBack?: () => void; action?: { text: string; onClick: () => void } }) {
   return (
     <header class="bar">
       {back && <button class="back" onClick={onBack}>‹ {back}</button>}
       <h1>{title}</h1>
+      {action && <button class="action" onClick={action.onClick}>{action.text}</button>}
     </header>
   );
 }
@@ -58,6 +60,9 @@ export function App() {
   const [liste, setListe] = useState<Draft[]>(() => laden<Draft>(KEY));
   const [gen, setGen] = useState<Gen[]>(() => laden<Gen>(KEY2));
   const [view, setView] = useState<View>({ t: "start" });
+  // neue Seite beginnt oben (ein Schrittwechsel in der Lösung bleibt, wo er ist)
+  const seite = view.t + ("id" in view ? view.id : "") + ("kap" in view ? view.kap : "");
+  useEffect(() => { window.scrollTo(0, 0); }, [seite]);
   const bsp = useMemo(beispiele, []);
   const genBsp = useMemo<Gen[]>(() => KAPITEL.flatMap((k) => k.typen.flatMap((t) =>
     t.beispiele.map((b) => ({ id: `bsp-${k.id}-${t.id}-${b.id}`, kap: k.id, typ: t.id, titel: b.titel, werte: b.werte, geaendert: 0 })))), []);
@@ -148,9 +153,9 @@ export function App() {
     return (
       <div class="app show">
         <Header back={view.zurueck === "kap" ? k.titel : "Eingabe"} title={g.titel}
-          onBack={() => setView(view.zurueck === "kap" ? { t: "kap", kap: k.id } : { t: "gedit", id: g.id })} />
+          onBack={() => setView(view.zurueck === "kap" ? { t: "kap", kap: k.id } : { t: "gedit", id: g.id })}
+          action={istBsp ? { text: "Bearbeiten", onClick: () => gneu(g.kap, g.typ, { ...g.werte }) } : undefined} />
         {sol.error && <div class="error">{sol.error}</div>}
-        {istBsp && <button class="tinted" onClick={() => gneu(g.kap, g.typ, { ...g.werte })}>Werte als eigene Aufgabe übernehmen</button>}
         {sol.steps.length > 0 && <Viewer sol={sol} step={Math.min(view.step, sol.steps.length - 1)} onStep={(i) => setView({ ...view, step: i })} />}
       </div>
     );
@@ -181,7 +186,7 @@ export function App() {
       <div class="app">
         <Header back="Kapitel" title={k.titel} onBack={() => setView({ t: "start" })} />
         <main class="start">
-          <p class="lead">{k.text}</p>
+          <p class="lead"><T s={k.text} /></p>
           <h2>Neue Aufgabe</h2>
           <div class="list">{k.typen.map((t) => <Row title={t.titel} sub={t.text} onClick={() => gneu(k.id, t.id)} />)}</div>
           {eigene.length > 0 && <><h2>Deine Aufgaben</h2>
