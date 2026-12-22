@@ -4,6 +4,7 @@ import { Editor } from "./Editor";
 import { Viewer } from "./Viewer";
 import { KapitelEditor } from "./KapitelEditor";
 import { T } from "./Tief";
+import { Karten, KARTEN } from "./Karten";
 import { KAPITEL, findeTyp } from "../kapitel";
 import { startWerte, type Werte } from "../kapitel/types";
 
@@ -19,6 +20,7 @@ type Gen = { id: string; kap: string; typ: string; titel: string; werte: Werte; 
 
 type View =
   | { t: "start" }
+  | { t: "karten" }
   | { t: "kap"; kap: string }
   | { t: "edit"; id: string }
   | { t: "show"; id: string; step: number }
@@ -110,6 +112,14 @@ export function App() {
     setGen(l); speichern(KEY2, l);
   };
 
+  if (view.t === "karten") {
+    return (
+      <div class="app">
+        <Header back="Kapitel" title="Wissensfragen" onBack={() => setView({ t: "start" })} />
+        <Karten />
+      </div>
+    );
+  }
   if (view.t === "edit") {
     const d = find(view.id)!;
     return (
@@ -212,6 +222,10 @@ export function App() {
         <p class="lead">Aufgabe abfotografieren, Punkte antippen – die App zeigt dir Schritt für Schritt, wo Geodreieck und Zirkel hinkommen und welche Formel du rechnest.</p>
         <h2>Kapitel</h2>
         <div class="list">{alle.map((k) => <Row nr={k.nr} title={k.titel} sub={k.text} onClick={() => setView({ t: "kap", kap: k.id })} />)}</div>
+        {KARTEN.length > 0 && <>
+          <h2>Lernen</h2>
+          <div class="list"><Row nr="?" title="Wissensfragen" sub={`${KARTEN.length} Karteikarten aus den Übungsklausuren: Gliederung, Begriffe, Begründungen`} onClick={() => setView({ t: "karten" })} /></div>
+        </>}
         <p class="foot">Alles läuft auf deinem Gerät. Fotos verlassen das iPhone nicht.</p>
       </main>
     </div>

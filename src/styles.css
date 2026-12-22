@@ -224,3 +224,29 @@ table.pts { width: 100%; border-collapse: collapse; margin-top: 12px; }
 }
 sub { font-size: .72em; line-height: 0; }
 header.bar .action { grid-column: 3; justify-self: end; background: none; color: var(--tint); font-weight: 400; padding: 6px 4px; }
+
+/* ---------- Karteikarten ---------- */
+.karten { padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; min-height: 34px; padding: 6px 14px; border-radius: 999px; background: var(--fill); color: var(--label); font-weight: 500; font-size: .9375rem; }
+.chips button.on { background: var(--tint); color: #fff; }
+.kfortschritt { display: flex; align-items: center; gap: 10px; font-size: .8125rem; color: var(--label2); }
+.kbar { flex: 1; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.kbar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; transition: width 300ms var(--press); }
+.karte {
+  position: relative; background: var(--card); border-radius: 20px; padding: 20px 20px 16px; min-height: 46dvh;
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.06);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+.karte[data-richtung="ja"] { box-shadow: 0 0 0 3px var(--ok), 0 8px 28px rgba(0,0,0,.10); }
+.karte[data-richtung="nein"] { box-shadow: 0 0 0 3px var(--accent), 0 8px 28px rgba(0,0,0,.10); }
+.kthema { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--tint); }
+.kfrage { font-size: 1.25rem; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; }
+.kantwort { font-size: 1.0625rem; line-height: 1.5; animation: toolin 220ms var(--press); }
+.kantwort p { margin: 0 0 6px; }
+.khint { margin-top: auto; color: var(--label2); font-size: .9375rem; text-align: center; }
+.kquelle { font-size: .75rem; color: var(--label2); margin-top: auto; }
+.kknoepfe { display: flex; gap: 10px; }
+.kknoepfe button { flex: 1; min-height: 52px; }
+.ktipp { text-align: center; }
