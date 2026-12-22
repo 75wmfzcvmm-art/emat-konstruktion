@@ -145,6 +145,12 @@ export const rechnerischTyp: Aufgabentyp = {
       text: "KL_EMAT_F16 / Klausurhinweise Folien 8–10: l_A0A = 18 mm, l_AK = 40 mm, l_A0C = 27 mm, α = 20°, A₀ = (0|0), D₀ = (−45|9), K₁ = (30|49), K₂ = (21|50). Musterlösung: φ₁₀ = 70,27°; 98,69°, l_DC = 41,79 mm, l_D0D = 6,55 mm. (Auf Folie 10 stehen bei n₁;₂ versehentlich die Werte von m₁;₂ – richtig sind ≈ 48,35 und 35,24 mm.)",
       werte: { variante: "klausur", D0: v(-45, 9), A0: v(0, 0), lA0A: 18, lAK: 40, lA0C: 27, alpha: 20, K1: v(30, 49), K2: v(21, 50), zweig: "plus" },
     },
+    {
+      id: "uk8-2a",
+      titel: "Übungsklausur 8, Aufgabe 2 a",
+      text: "Gleiche Zahlen wie F16 2a: l_A0A = 18 mm, l_AK = 40 mm, l_A0C = 27 mm, α = 20°, D₀ = (−45|9), K₁ = (30|49), K₂ = (21|50). Musterlösung: m₁;₂ = 57,45; 54,23 mm, α₁ = 58,52°; 67,22°, α₂ = 11,75°; 31,48°, φ₁₀ = 70,27°; 98,69°, x_C = −0,13; −12,96 mm, y_C = 27,00; 23,68 mm, n₁;₂ = 48,45; 35,24 mm. Achtung: die ML schreibt l_D0D = (n₁+n₂)/2 = 41,79 mm und l_DC = (n₁−n₂)/2 = 6,55 mm – die Bezeichnungen sind vertauscht: die Kurbel D₀D ist das kurze Glied (6,55 mm), die Koppel DC 41,79 mm (so auch F16).",
+      werte: { variante: "klausur", D0: v(-45, 9), A0: v(0, 0), lA0A: 18, lAK: 40, lA0C: 27, alpha: 20, K1: v(30, 49), K2: v(21, 50), zweig: "plus" },
+    },
   ],
 };
 

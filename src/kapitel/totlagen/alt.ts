@@ -275,6 +275,10 @@ export const A47 = { A0: v(159.2, 46.0), B0: v(141.1, 202.0) };
 // A 4.5 e Lösungsblatt: A₀*, B₀* (Vektorzeichnung, l₄* = 99,8 mm ≈ 100 mm).
 export const A45e = { A0: v(55.77, 103.53), B0: v(155.54, 103.53) };
 
+/** ÜK 7, A 4 (Lösungsblatt Bild 4-3, M 1:10, Ursprung A₀), B₀ abgemessen (l₄ ≈ 53,0 mm ≙ 530 mm; ML-Zeichnung: A_a ≈ (−1,23|16,58), B_a ≈ (−7,50|59,53)). */
+export const UK7A4 = { A0: v(0, 0), B0: v(21.7, 48.33) };
+const wUK7 = { A0: UK7A4.A0, B0: UK7A4.B0, psiH: 70, psiSinn: "pos", phiVorgabe: "zeit", zeit: 0.915, dreh: "pos", massstab: 10, einheit: "mm" };
+
 export const altTyp: Aufgabentyp = {
   id: "alt",
   titel: "Alt'sche Totlagensynthese: Getriebe aus A₀, B₀, ψ_H, φ_H",
@@ -301,6 +305,9 @@ export const altTyp: Aufgabentyp = {
     { id: "a47c", titel: "A 4.7 c Fenster (φ_a = 30°)", text: "6. Übung, Folie 29: wie b), aber φ_a = 30°. A₀, B₀ vom Lösungsblatt abgemessen. Die Musterlösung zeigt nur die Konstruktion (keine Zahlen).", werte: { A0: A47.A0, B0: A47.B0, psiH: 64, psiSinn: "pos", phiVorgabe: "zeit", zeit: 8 / 7, dreh: "pos", zusatz: "phia", zusatzWert: 30, l3ziel: 0, massstab: 5, einheit: "mm" } },
     { id: "a45d", titel: "A 4.5 d Erdölpumpe (größtes μ_min)", text: "6. Übung, Folie 13: φ_H = 200°, ψ_H = 68°, e und l₁ frei. Musterlösung (Diagramm): max(μ_min) = 36° bei φ_a = 37°.", werte: { A0: A45e.A0, B0: A45e.B0, psiH: 68, psiSinn: "pos", phiVorgabe: "winkel", phiH: 200, zusatz: "mu", l3ziel: 0, massstab: 1, einheit: "mm" } },
     { id: "a45e", titel: "A 4.5 e Erdölpumpe (φ_a = 37°, l₃ = 50 mm)", text: "6. Übung, Folie 15: A₀*, B₀* vom Lösungsblatt (l₄* = 100 mm), φ_H = 200°, ψ_H = 68°, φ_a = 37°, danach auf l₃ = 50 mm skalieren. Musterlösung: l₁* = 46, l₂* = 89, l₃* = 81 mm → l₁ = 28,4 mm, l₂ = 54,94 mm, l₄ = 61,73 mm (die App: l₁* ≈ 44,8, l₂* ≈ 93,8, l₃* ≈ 84,0 mm → l₁ ≈ 26,6, l₂ ≈ 55,8, l₄ ≈ 59,5 mm; Abweichung = Ablesegenauigkeit der Folie).", werte: { A0: A45e.A0, B0: A45e.B0, psiH: 68, psiSinn: "pos", phiVorgabe: "winkel", phiH: 200, zusatz: "phia", zusatzWert: 37, l3ziel: 50, massstab: 1, einheit: "mm" } },
+    { id: "uk7-4c", titel: "Übungsklausur 7, Aufgabe 4 b/c", text: "Vereinzelung: Aufnehmen = innere, Ablegen = äußere Totlage; t_Ab→Auf / t_Auf→Ab = t(a→i)/t(i→a) = 0,915, Kurbel positiv → φ_H = 172,01°; ψ_H = 70°. (Zeiten aus b: T = Δs/v_Band = 0,2 m / 0,5 m/s = 0,4 s, t_Auf→Ab = 0,4 s/1,915 = 0,2089 s, t_Ab→Auf = 0,1911 s.) A₀, B₀ vom Lösungsblatt abgemessen, M 1:10. Musterlösung (Diagramm): max μ_min = 36° bei φ_a = 30°.", werte: { ...wUK7, zusatz: "mu", l3ziel: 0 } },
+    { id: "uk7-4d", titel: "Übungsklausur 7, Aufgabe 4 d", text: "Wie c), übertragungsgünstigstes Getriebe mit φ_a = 30° (Alt'sche Totlagensynthese), M 1:10. Musterlösung: l_A0A = 170 mm, l_B0B = 320 mm, l_AB = 430 mm (l_A0B0 = 533 mm).", werte: { ...wUK7, zusatz: "phia", zusatzWert: 30, l3ziel: 0 } },
+    { id: "uk7-4f", titel: "Übungsklausur 7, Aufgabe 4 f", text: "Wie d), aber auf l_B0B = 440 mm skaliert (A₀ auf der Gestellgeraden verschoben). Musterlösung: Faktor 1,375 → l_A0A = 233,75 mm, l_AB = 591,25 mm, l_A0B0 = 732,88 mm.", werte: { ...wUK7, zusatz: "phia", zusatzWert: 30, l3ziel: 440 } },
   ],
 };
 

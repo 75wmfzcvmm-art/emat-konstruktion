@@ -184,7 +184,7 @@ export function getriebeAus(A0: Vec, Ba: Vec, Bi: Vec): Getriebe {
   };
 }
 
-export type Bedingung = { art: "e" | "l1" | "l2" | "l4" | "yAmin"; wert: number; B0?: Vec };
+export type Bedingung = { art: "e" | "l1" | "l2" | "l4" | "yAmin" | "yA0"; wert: number; B0?: Vec };
 
 function bedWert(g: Getriebe, b: Bedingung): number {
   switch (b.art) {
@@ -193,6 +193,7 @@ function bedWert(g: Getriebe, b: Bedingung): number {
     case "l2": return g.l2;
     case "l4": return b.B0 ? dist(g.A0, b.B0) : NaN;
     case "yAmin": return g.A0.y - g.l1;
+    case "yA0": return g.A0.y;
   }
 }
 

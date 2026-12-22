@@ -198,7 +198,7 @@ describe("Invarianten", () => {
 describe("Rückprobe aller Synthese-Beispiele mit der Totlagenanalyse", () => {
   for (const id of ["klassisch", "alt"])
     for (const b of typ(id).beispiele) {
-      if (b.werte.eingabe === "schub") continue;
+      if (b.werte.eingabe === "schub" || b.werte.eingabe === "frei") continue;
       test(`${id}/${b.id}`, () => {
         const s = typ(id).loese(b.werte);
         const z = s.steps.flatMap((st) => st.rechnung ?? []).find((r) => r.startsWith("Kontrolle Totlagenanalyse"));

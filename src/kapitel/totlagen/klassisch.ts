@@ -100,6 +100,7 @@ export function loeseKlassisch(w: Werte): Solution {
   } else {
     Ba = punkt(w, "Ba"); Bi = punkt(w, "Bi");
     if (eing === "punkte") B0 = punkt(w, "B0");
+    const schub = eing === "schub";
     if (!Ba || !Bi) return fail("B_a und B_i fehlen.");
     if (eing === "punkte" && !B0) return fail("B₀ fehlt.");
     const sh: Shape[] = [{ t: "point", p: Ba, label: BaL, role: "given" }, { t: "point", p: Bi, label: BiL, role: "given" }];
@@ -110,7 +111,7 @@ export function loeseKlassisch(w: Werte): Solution {
       title: "Totlagen B_a und B_i einzeichnen",
       text: [
         `B_a = äußere Totlage (Kurbel und Koppel gestreckt), B_i = innere Totlage (überdeckt).`,
-        `Hubstrecke s_H = B_aB_i = ${laenge(M, dist(Ba, Bi))}.` + (B0 ? ` Schwinge l₃ = B₀B_a = ${laenge(M, dist(B0, Ba))}.` : " Schubkurbel: B bewegt sich auf der Geraden B_aB_i."),
+        `Hubstrecke s_H = B_aB_i = ${laenge(M, dist(Ba, Bi))}.` + (B0 ? ` Schwinge l₃ = B₀B_a = ${laenge(M, dist(B0, Ba))}.` : schub ? " Schubkurbel: B bewegt sich auf der Geraden B_aB_i." : " Der Schwingendrehpunkt wird für die Synthese nicht gebraucht."),
       ],
       shapes: sh,
       tools: [],
@@ -151,7 +152,7 @@ export function loeseKlassisch(w: Werte): Solution {
   const wertRoh = zahl(w, "zusatzWert", NaN);
   if (!Number.isFinite(wertRoh)) return fail("Wert der Zusatzgröße fehlt.");
   if (art === "l4" && !B0) return fail("l₄ geht nur mit gegebenem B₀.");
-  const wert = art === "yAmin" ? wertRoh : aufPapier(M, wertRoh);
+  const wert = art === "yAmin" || art === "yA0" ? wertRoh : aufPapier(M, wertRoh);
   const bed: Bedingung = { art, wert, B0 };
 
   const kA0Shapes: Shape[] = [];
@@ -289,6 +290,20 @@ export function loeseKlassisch(w: Werte): Solution {
         focus: [Ba, G.Aq, G.A0],
       });
       break;
+    case "yA0":
+      steps.push({
+        chip: "Konstruktion",
+        title: `A₀ auf der Geraden y = ${fmt(wert)} mm`,
+        text: [
+          `Die y-Koordinate von A₀ ist vorgegeben (z. B. A₀y auf dem Blatt oder die Kante des Bauraums).`,
+          `Geodreieck parallel zur x-Achse des Blattes anlegen und die Gerade y = ${fmt(wert)} mm ziehen. Ihr Schnitt mit dem dicken Bogen von k_A0 ist A₀.${mehrdeutig}`,
+        ],
+        rechnung: [`x_A0 = ${fmt(G.A0.x)} mm, y_A0 = ${fmt(G.A0.y)} mm`],
+        shapes: [{ t: "line", l: { p: v(0, wert), d: v(1, 0) }, role: "help" }, A0pt],
+        tools: [{ t: "lineal", a: v(G.A0.x - 40, wert), b: v(G.A0.x + 40, wert) }],
+        focus: [G.A0, Ba, Bi],
+      });
+      break;
     case "yAmin":
       steps.push({
         chip: "Konstruktion",
@@ -307,12 +322,12 @@ export function loeseKlassisch(w: Werte): Solution {
 
   // A_a eintragen und Getriebe zeichnen
   steps.push(getriebeSchritt(G, B0, M, K.kAa ? "Gerade A₀B_a ziehen. Sie schneidet k_Aa in A_a" : `Auf A₀B_a von A₀ aus l₁ = ${laenge(M, G.l1)} abtragen: A_a`));
-  const res = ergebnis(G, B0, M, phiH, steps);
+  const res = ergebnis(G, B0, M, phiH, steps, eing === "schub");
   return res;
 }
 
 function artName(a: Bedingung["art"]) {
-  return a === "e" ? "e" : a === "l1" ? "l₁" : a === "l2" ? "l₂" : a === "l4" ? "l₄" : "y_Amin";
+  return a === "e" ? "e" : a === "l1" ? "l₁" : a === "l2" ? "l₂" : a === "l4" ? "l₄" : a === "yA0" ? "y_A0" : "y_Amin";
 }
 
 function getriebeSchritt(G: Getriebe, B0: Vec | undefined, M: ReturnType<typeof massAus>, aaText: string): Step {
@@ -344,7 +359,7 @@ function getriebeSchritt(G: Getriebe, B0: Vec | undefined, M: ReturnType<typeof 
   };
 }
 
-function ergebnis(G: Getriebe, B0: Vec | undefined, M: ReturnType<typeof massAus>, phiH: number, steps: Step[]): Solution {
+function ergebnis(G: Getriebe, B0: Vec | undefined, M: ReturnType<typeof massAus>, phiH: number, steps: Step[], schub: boolean): Solution {
   const werte = [
     { name: "φ_H", wert: `${fmt(phiH, 2)}°` },
     { name: "l₁", wert: echtTxt(M, G.l1) },
@@ -377,7 +392,7 @@ function ergebnis(G: Getriebe, B0: Vec | undefined, M: ReturnType<typeof massAus
       rechnung: rech,
       shapes: [], tools: [], focus: [G.A0, G.Ba, B0],
     });
-  } else {
+  } else if (schub) {
     steps.push({
       chip: "Kontrolle",
       title: "Kontrolle Schubkurbel",
@@ -410,6 +425,7 @@ const zusatzOpt = (mitB0: boolean) => [
   { wert: "l2", text: "Koppellänge l₂" },
   ...(mitB0 ? [{ wert: "l4", text: "Gestelllänge l₄" }] : []),
   { wert: "yAmin", text: "y_Amin (tiefster Punkt von A, nur φ_H = 180°)" },
+  { wert: "yA0", text: "y-Koordinate von A₀ (Gerade y = konst., z. B. Bauraumkante)" },
 ];
 
 // A 4.4: B₀ oben, B_a fast senkrecht darunter (Aufgabenblatt), Bi um ψH = 60° gegen den Uhrzeigersinn.
@@ -429,6 +445,17 @@ export const A45_Bi = ((): Vec => {
   return dist(c1, A45.Ba) < dist(c2, A45.Ba) ? c1 : c2;
 })();
 
+// Übungsklausuren (Dezember-Download): Punkte vom Lösungsblatt der Musterlösung abgemessen (Papier-mm, y nach oben).
+const richtungsPunkt = (o: Vec, grad: number) => add(o, v(Math.cos((grad * Math.PI) / 180) * 50, Math.sin((grad * Math.PI) / 180) * 50));
+/** ÜK 1, A 2 (M 1:1, Ursprung B₀): B_a unter 189,25°, B_i 50° im Uhrzeigersinn davon. */
+export const UK1 = { B0: v(0, 0), BaR: richtungsPunkt(v(0, 0), 189.25) };
+/** ÜK 2, A 2 (M 1:6, Ursprung B₀): B_a unter 67,0°, B_i 64° gegen den Uhrzeigersinn. */
+export const UK2 = { B0: v(0, 0), BaR: richtungsPunkt(v(0, 0), 67.0) };
+/** ÜK 3, A 3 c (M 3:1, Ursprung F_a): F_a, F_i auf der Schwinge, Schwingendrehpunkt A₀, Bauraum-Oberkante y = 148 mm. */
+export const UK3 = { Fa: v(0, 0), Fi: v(-66.15, 50.1), A0: v(34.4, 113.78), yBauraum: 148.0, E0: v(-39.87, 148.0) };
+/** ÜK 7, A 3 c (M 1:10, Ursprung A_a): Totlagen A_a = A₃, A_i = A₁ der Schwinge, ML-Zeichnung: D₀ ≈ (−76,4|10,6), D_a ≈ (−55,7|8,3). */
+export const UK7 = { Aa: v(0, 0), Ai: v(-51.15, -13.76), D0: v(-76.38, 10.58), Da: v(-55.74, 8.29) };
+
 export const klassischTyp: Aufgabentyp = {
   id: "klassisch",
   titel: "Totlagensynthese (klassisch): A₀ aus B_a, B_i, φ_H",
@@ -436,7 +463,7 @@ export const klassischTyp: Aufgabentyp = {
   felder: (w) => {
     const eing = wahl(w, "eingabe", "schwinge");
     const f: Feld[] = [
-      { key: "eingabe", kind: "wahl", label: "Gegeben ist …", optionen: [{ wert: "schwinge", text: "B₀, Schwingenlänge l₃ und ψ_H" }, { wert: "punkte", text: "B_a, B_i und B₀ als Punkte" }, { wert: "schub", text: "Schubkurbel: B_a und B_i auf der Schubgeraden" }], standard: "schwinge" },
+      { key: "eingabe", kind: "wahl", label: "Gegeben ist …", optionen: [{ wert: "schwinge", text: "B₀, Schwingenlänge l₃ und ψ_H" }, { wert: "punkte", text: "B_a, B_i und B₀ als Punkte" }, { wert: "frei", text: "nur B_a und B_i als Punkte (Kurbelschwinge, B₀ egal)" }, { wert: "schub", text: "Schubkurbel: B_a und B_i auf der Schubgeraden" }], standard: "schwinge" },
     ];
     if (eing === "schwinge")
       f.push(
@@ -453,8 +480,8 @@ export const klassischTyp: Aufgabentyp = {
     f.push(...phiFelder(w));
     const z = wahl(w, "zusatz", "e");
     f.push(
-      { key: "zusatz", kind: "wahl", label: "Zusätzlich gegeben", optionen: zusatzOpt(eing !== "schub"), standard: "e" },
-      { key: "zusatzWert", kind: "zahl", label: z === "yAmin" ? "y_Amin (Blatt-Koordinate)" : "Wert der Zusatzgröße", einheit: z === "yAmin" ? "mm" : "wie Aufgabe" },
+      { key: "zusatz", kind: "wahl", label: "Zusätzlich gegeben", optionen: zusatzOpt(eing === "schwinge" || eing === "punkte"), standard: "e" },
+      { key: "zusatzWert", kind: "zahl", label: z === "yAmin" ? "y_Amin (Blatt-Koordinate)" : z === "yA0" ? "y_A0 (Blatt-Koordinate)" : "Wert der Zusatzgröße", einheit: z === "yAmin" || z === "yA0" ? "mm" : "wie Aufgabe" },
     );
     if (z === "l4") f.push({ key: "loesung", kind: "zahl", label: "Lösung Nr.", hint: "falls der Kreis um B₀ k_A0 zweimal schneidet", standard: 1 });
     f.push(...massFelder(1, "mm"));
@@ -469,6 +496,10 @@ export const klassischTyp: Aufgabentyp = {
     { id: "a43", titel: "A 4.3 Dosierpumpe (Schubkurbel)", text: "5. Übung, Folie 32: s_H = 240 mm, t_e/t_a = 1,2 (ω > 0), l₁ = 100 mm, hier gezeichnet im M 1:4 (B_a, B_i frei gewählt). Musterlösung: l₂ = 475 mm, e_max = 254 mm.", werte: { eingabe: "schub", Ba: v(130, 40), Bi: v(130, 100), phiVorgabe: "zeit", zeit: 1.2, dreh: "pos", zusatz: "l1", zusatzWert: 100, massstab: 4, einheit: "mm" } },
     { id: "a45b", titel: "A 4.5 b Erdölpumpe (t_H/t_S = 1)", text: "6. Übung, Folie 19: B_a vom Lösungsblatt (M 1:1, Ursprung D₀), B_i aus Teil a, t_H/t_S = 1 → φ_H = 180°, y_Amin = 0. Musterlösung: x_A0 = 69 mm, y_A0 = 28 mm, l₁ = 28 mm, l₂ = 104 mm (die App liefert l₂ ≈ 68 mm; 104 mm passt nicht zu A₀B_a – vermutlich Fehler auf der Folie).", werte: { eingabe: "punkte", Ba: A45.Ba, Bi: A45_Bi, B0: A45.B0, phiVorgabe: "zeit", zeit: 1, dreh: "pos", zusatz: "yAmin", zusatzWert: 0, massstab: 1, einheit: "mm" } },
     { id: "a45c", titel: "A 4.5 c Erdölpumpe (t_H/t_S = 0,8, e = 30 mm)", text: "6. Übung, Folie 24: Heben = B_i→B_a, also t(B_a→B_i)/t(B_i→B_a) = 1/0,8 = 1,25, Kurbel positiv → φ_H = 200°; e = 30 mm (größte Versetzung = kleinstes l₁). Antwort zur Drehrichtung: mathematisch positiv – nur dann ist φ_H = 200° und A₀ liegt rechts (x_A0 > 69 mm aus b); negativ ergäbe φ_H = 160° und A₀ links. Musterlösung: x_A0 = 99 mm, y_A0 = 29 mm, l₁ = 25 mm, l₂ = 74 mm.", werte: { eingabe: "punkte", Ba: A45.Ba, Bi: A45_Bi, B0: A45.B0, phiVorgabe: "zeit", zeit: 1.25, dreh: "pos", zusatz: "e", zusatzWert: 30, massstab: 1, einheit: "mm" } },
+    { id: "uk1-2", titel: "Übungsklausur 1, Aufgabe 2 a", text: "Stößel: t_E/t_A = 1,25, Ausfahren = B_a→B_i, also t(B_a→B_i)/t(B_i→B_a) = t_A/t_E = 0,8 (Kurbel positiv) → φ_H = 160°, φ̄_H = −20°; ψ_H = 50°, l₃ = 67,5 mm, A₀y = 72,5 mm (aus Aufgabe 3), M 1:1, Ursprung B₀. Richtung B₀→B_a vom Lösungsblatt abgemessen (189,25°). Musterlösung: l₁ = 26,5 mm, l₂ = 72 mm, A₀ = (−15|72,5), l₀ = 74 mm; 2 b: μ_min = 39,6°.", werte: { eingabe: "schwinge", B0: UK1.B0, BaRichtung: UK1.BaR, l3: 67.5, psiH: 50, psiSinn: "neg", phiVorgabe: "zeit", zeit: 0.8, dreh: "pos", zusatz: "yA0", zusatzWert: 72.5, massstab: 1, einheit: "mm" } },
+    { id: "uk2-2", titel: "Übungsklausur 2, Aufgabe 2 a", text: "Fenster: t_Öffnen/t_Schließen = 8/7, ψ_H = 64°, l₁ = 204 mm, l₃ = 420 mm, M 1:6, Ursprung B₀. Die Musterlösung rechnet 8/7 = φ_H/(360° − φ_H) → φ_H ≈ 192° (obwohl sie „Schließen = B_a→B_i“ schreibt – mit ω₁₀ > 0 gäbe das 168°; die Zeichnung der ML benutzt 192°, daher hier 8/7 eingegeben). Musterlösung: x_A0 = −780 mm, y_A0 = −90 mm, l₂ = 858 mm; 2 b: μ_min = 37,5° (mit l₄ = 804 mm).", werte: { eingabe: "schwinge", B0: UK2.B0, BaRichtung: UK2.BaR, l3: 420, psiH: 64, psiSinn: "pos", phiVorgabe: "zeit", zeit: 8 / 7, dreh: "pos", zusatz: "l1", zusatzWert: 204, massstab: 6, einheit: "mm" } },
+    { id: "uk3-3c", titel: "Übungsklausur 3, Aufgabe 3 c", text: "Abzugsvorrichtung mit Zweischlag: Die App-Bezeichnungen B_a, B_i, B₀, A₀ entsprechen F_a, F_i, A₀ (Schwinge) und E₀ der Klausur. t_senk/t_hebe = 5/7, Heben = a→i, ω₅₀ < 0 → t(a→i)/t(i→a) = 7/5 = 1,4, negativ → φ_H = 150°. Kleinstes l₅ bei E₀ an der Oberkante des Bauraums (y = 148 mm auf dem Blatt). M 3:1 → Maßstab 1 : 0,333. Punkte vom Lösungsblatt abgemessen. Musterlösung: ψ_H = 41°, l₅ = E₀E = 9 mm, l₄ = EF = 43 mm, E₀A₀ = 27 mm.", werte: { eingabe: "punkte", Ba: UK3.Fa, Bi: UK3.Fi, B0: UK3.A0, phiVorgabe: "zeit", zeit: 1.4, dreh: "neg", zusatz: "yA0", zusatzWert: UK3.yBauraum, massstab: 1 / 3, einheit: "mm" } },
+    { id: "uk7-3c", titel: "Übungsklausur 7, Aufgabe 3 c", text: "Glasspeiser: Totlagen A_a = A₃ und A_i = A₁ der Schwinge A₀A (in der App B_a, B_i; der gesuchte Kurbeldrehpunkt D₀ heißt in der App A₀). φ_H = 144°, e = 300 mm, M 1:10, Punkte vom Lösungsblatt abgemessen. Die Musterlösung nennt keine Längen; aus ihrer Zeichnung abgemessen: D₀D ≈ 208 mm, DA ≈ 562 mm.", werte: { eingabe: "frei", Ba: UK7.Aa, Bi: UK7.Ai, phiVorgabe: "winkel", phiH: 144, zusatz: "e", zusatzWert: 300, massstab: 10, einheit: "mm" } },
   ],
 };
 
