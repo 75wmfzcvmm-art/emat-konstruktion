@@ -8,7 +8,7 @@
 import { type Vec, sub, scale, len, norm, perp, dist, fmt, angleOf, add, rad } from "../../geometry/vec";
 import { pretty } from "../../geometry/recipe";
 import type { Label, Shape, Step } from "../types";
-import { plan, kette, type Komp, vDreh, aNorm, aTang, omegaAus, sinn, mm, f2 } from "./plan";
+import { plan, kette, type Komp, vDreh, aNorm, aTang, omegaAus, sinn, mm, f2, fz } from "./plan";
 
 export type Pkt = { p: Vec; lab: Label };
 export const P = (p: Vec, letter: string, sub?: string): Pkt => ({ p, lab: { letter, sub } });
@@ -199,14 +199,19 @@ export function eulerDyade(c: DyadeCfg): DyadeErg {
     z(`a_${b_}${a_}t`, `${AL2}·${An}${Bn}`, `⊥ ${An}${Bn}`, aBAt),
   ];
   const werte = [
-    { name: `v_${a_}`, wert: `${fmt(len(vA))} mm/s` },
-    { name: `v_${b_}`, wert: `${fmt(len(vB))} mm/s` },
-    { name: `v_${b_}${a_}`, wert: `${fmt(len(vBA))} mm/s` },
+    { name: `v_${a_}`, wert: `${fz(len(vA))} mm/s` },
+    { name: `v_${b_}`, wert: `${fz(len(vB))} mm/s` },
+    { name: `v_${b_}${a_}`, wert: `${fz(len(vBA))} mm/s` },
     { name: W2, wert: `${f2(w2)} s⁻¹` },
     ...(dreh ? [{ name: W3, wert: `${f2(w3)} s⁻¹` }] : []),
     { name: AL2, wert: `${f2(a2)} s⁻²` },
     ...(dreh ? [{ name: AL3, wert: `${f2(a3)} s⁻²` }] : []),
-    { name: `a_${b_}`, wert: `${fmt(len(aB))} mm/s²` },
+    { name: `a_${a_}n`, wert: `${fz(len(aAn))} mm/s²` },
+    { name: `a_${b_}${a_}n`, wert: `${fz(len(aBAn))} mm/s²` },
+    { name: `a_${b_}${a_}t`, wert: `${fz(len(aBAt))} mm/s²` },
+    ...(dreh ? [{ name: `a_${b_}n`, wert: `${fz(len(aBn))} mm/s²` }] : []),
+    { name: `a_${b_}t`, wert: `${fz(len(aBt))} mm/s²` },
+    { name: `a_${b_}`, wert: `${fz(len(aB))} mm/s²` },
   ];
   return { steps, vP: vA, aP: add(aAn, aAt), vQ: vB, aQ: aB, vQP: vBA, aQPt: aBAt, aQt: aBt, w2, a2, w3, a3, tabelle, werte };
 }

@@ -8,7 +8,7 @@ import type { Aufgabentyp, Feld, Kapitel, Werte, Shape, Step, Solution } from ".
 import { punkt, zahl, wahl } from "../types";
 import { pt, mm, f2, sinn } from "./plan";
 import { eulerDyade, punktAufGlied, tabellenSchritt, P, nm, om, al, type Pkt } from "./euler";
-import { kurbelschleife, schubkurbelRelativ } from "./relativ";
+import { kurbelschleife, schubkurbelRelativ, relativDreh } from "./relativ";
 
 // ---------- gemeinsame Felder ----------
 
@@ -51,6 +51,7 @@ const massText = (s: { m: number; kv: number; ka: number }) =>
 
 const BEZ: Record<string, { A: string; B: string; B0: [string, string]; n: [string, string, string] }> = {
   AB: { A: "A", B: "B", B0: ["B", "0"], n: ["1", "2", "3"] },
+  AK: { A: "A", B: "K", B0: ["K", "0"], n: ["1", "2", "5"] },
   FG: { A: "F", B: "G", B0: ["H", "0"], n: ["1", "4", "5"] },
 };
 
@@ -62,7 +63,7 @@ const euler: Aufgabentyp = {
     const b = BEZ[wahl(w, "bez", "AB")] ?? BEZ.AB;
     const schub = wahl(w, "fuehrung", "dreh") === "schub";
     const f: Feld[] = [
-      { key: "bez", kind: "wahl", label: "Bezeichnung", standard: "AB", optionen: [{ wert: "AB", text: "A₀, A, B, B₀ (Glieder 1, 2, 3)" }, { wert: "FG", text: "A₀, F, G, H₀ (Glieder 1, 4, 5 – Probeklausur F16)" }] },
+      { key: "bez", kind: "wahl", label: "Bezeichnung", standard: "AB", optionen: [{ wert: "AB", text: "A₀, A, B, B₀ (Glieder 1, 2, 3)" }, { wert: "FG", text: "A₀, F, G, H₀ (Glieder 1, 4, 5 – Probeklausur F16)" }, { wert: "AK", text: "A₀, A, K (K geradegeführt, Glieder 1, 2, 5 – Übungsklausur 7)" }] },
       { key: "fuehrung", kind: "wahl", label: "Abtrieb", standard: "dreh", optionen: [{ wert: "dreh", text: "Schwinge (dreht um festen Punkt)" }, { wert: "schub", text: "Schieber auf gerader Führung" }] },
       { key: "koppel", kind: "wahl", label: "Koppelpunkt C gesucht?", standard: "nein", optionen: [{ wert: "nein", text: "nein" }, { wert: "ja", text: "ja, a_C auf der Koppel" }] },
       { key: "A0", kind: "punkt", label: "A₀ (Gestellpunkt der Kurbel)" },
@@ -142,6 +143,30 @@ const euler: Aufgabentyp = {
       text: "Punkte A₀, F, G, H₀ vom Lösungsblatt S. 10 (Rasterbild, ±0,3 mm), ω = 1 rad/s gegen den Uhrzeigersinn, M 1:1, Mv 2:1, Ma 4:1. Musterlösung (Klausurhinweise Folien 26–27): v_F = 13, v_G = 17,5, v_GF = 6 mm/s; a_Fn = 13, a_Gn = 8,27, a_GFn = 0,88, a_Gt = 18,5, a_GFt = 30,5 mm/s²; α_H₀HG = 0,48 rad/s². App: v_G ≈ 16,6 mm/s, α ≈ 0,49 rad/s².",
       werte: { bez: "FG", fuehrung: "dreh", koppel: "nein", A0: pt(246.2, 358.2, 841.92), A: pt(262.2, 390.6, 841.92), B: pt(328.2, 275.4, 841.92), B0: pt(346.7, 382.7, 841.92), w: 1, alpha: 0, M: 1, kv: 0.5, ka: 0.25 },
     },
+    {
+      id: "uk1a5",
+      titel: "Übungsklausur 1, Aufgabe 5 (α₃₀ der Schwinge)",
+      text: "ML S. 8 (Vektorpfade), ω = 2 rad/s, M 1:1, Mv 1:2, Ma = Mv²/M = 1:4. Musterlösung: a) Ma 1:4, b) a_An = ω² · A₀A = 4 · 26,5 = 106 mm/s², c) a_Bt = 112 mm/s², α₃₀ = 112/67,5 = 1,66 s⁻². App: a_An ≈ 106 mm/s², a_Bt ≈ 109 mm/s², |α₃₀| ≈ 1,62 s⁻² (0,8 mm Zeichnung bei Ma 1:4).",
+      werte: { bez: "AB", fuehrung: "dreh", koppel: "nein", A0: pt(340.86, 283.58), A: pt(355.96, 357.48), B: pt(191.81, 478.78), B0: pt(382.76, 489.48), w: 2, alpha: 0, M: 1, kv: 2, ka: 4 },
+    },
+    {
+      id: "uk5a5",
+      titel: "Übungsklausur 5, Aufgabe 5 (a_C auf der Koppel)",
+      text: "ML S. 20 (Rasterbild ≈ 220 dpi, Punkte ±0,2 mm). Das Bild ist auf ≈ 95 % verkleinert gedruckt (gemessen AB = 95,1 statt 100 mm), daher M = 1:1,05 eingestellt. ω₁₀ = 1 s⁻¹ gegen den Uhrzeigersinn, Mv 1:1, Ma 1:1. Musterlösung (S. 18/19): v_A = 41, v_B = 58, v_BA = 45 mm/s; a_Bn = 43,7, a_Bt = 8, a_An = 41, a_BAn = 20,3, a_BAt = 78 mm/s²; b) a_C zeigt in Richtung v_C → C wird beschleunigt. App: v_B ≈ 57,4, v_BA ≈ 45,2 mm/s, a_Bn ≈ 42,9, a_Bt ≈ 6,2, a_BAt ≈ 76 mm/s², a_C ≈ 126 mm/s² (Betrag steht nicht in der Musterlösung).",
+      werte: { bez: "AB", fuehrung: "dreh", koppel: "ja", A0: pt(288.88, 737.06), A: pt(371.12, 661.42), B: pt(214.54, 441.84), B0: pt(419.58, 473.54), C: pt(185.48, 157.24), w: 1, alpha: 0, M: 1.05, kv: 1, ka: 1 },
+    },
+    {
+      id: "uk7a6",
+      titel: "Übungsklausur 7, Aufgabe 6 (Hafenkran, a_K)",
+      text: "ML S. 16: A und K aus den Vektorpfeilen, A₀ aus dem Rasterbild (±0,3 mm). K wird im gezeichneten Zustand exakt geradegeführt (K₀ im Unendlichen, a_Kn = 0) – darum rechnet die App wie bei einer Schubkurbel A₀AK mit Führung durch K (0,7° gegen die x-Achse, gestrichelte Linie). ω₁₀ = 0,04 rad/s im Uhrzeigersinn, M 1:500, Mv 1:20, Ma 1:1. Musterlösung: v_A = 827,5, v_KA = 1180, v_K = 1294 mm/s; a_An = 32,6, a_KAn = 53, a_KAt = 42,8, a_Kt = 95 mm/s². App: v_A ≈ 835, v_KA ≈ 1217, v_K ≈ 1344 mm/s, a_An ≈ 33,4, a_KAn ≈ 56,9, a_KAt ≈ 48,9, a_K ≈ 103 mm/s² – die Geschwindigkeiten liegen schon 3–4 % über der Musterlösung (Zeichenungenauigkeit im Maßstab 1:500), quadratisch in den Normalanteilen.",
+      werte: { bez: "AK", fuehrung: "schub", koppel: "nein", A0: pt(267.98, 290.9), A: pt(372.6, 235.7), B: pt(464.3, 351.6), winkel: 0.735, w: -0.04, alpha: 0, M: 500, kv: 20, ka: 1 },
+    },
+    {
+      id: "uk8a4c",
+      titel: "Übungsklausur 8, Aufgabe 4 c (Strandbeest, α von H₀HG)",
+      text: "Gleiches Getriebe wie Probeklausur F16, ML S. 13 neu ausgemessen (Rasterbild, ±0,3 mm; Abstände stimmen mit F16 auf 0,1 mm überein). ω = 1 rad/s, M 1:1, Mv 2:1, Ma 4:1. Musterlösung: ω₅₀ = 0,436 s⁻¹, ω₄₀ = 0,1368 s⁻¹, a_Gn = 8,27, a_Gt = 18,5, a_Fn = 13, a_GFn = 0,88 mm/s², α = 0,48 rad/s². App: |ω₅₀| ≈ 0,43, |ω₄₀| ≈ 0,12 s⁻¹, a_Gt ≈ 18,5 mm/s², |α₅₀| ≈ 0,48 s⁻².",
+      werte: { bez: "FG", fuehrung: "dreh", koppel: "nein", A0: pt(258.32, 369.74), A: pt(274.3, 401.78), B: pt(340.36, 286.72), B0: pt(358.6, 394.2), w: 1, alpha: 0, M: 1, kv: 0.5, ka: 0.25 },
+    },
   ],
 };
 
@@ -150,13 +175,13 @@ const euler: Aufgabentyp = {
 const sechs: Aufgabentyp = {
   id: "sechsglied",
   titel: "Sechsgliedriges Getriebe: zweimal Euler hintereinander",
-  text: "Scheibenwischergetriebe A 6.4: a) ω₃₀, α₃₀ über A–B, b) a_C auf der Schwinge B₀BC, c) a_D über das zweite Viergelenk B₀CDD₀.",
+  text: "Scheibenwischergetriebe A 6.4: a) ω₃₀, α₃₀ über A–B, b) a_C auf der Schwinge B₀BC, c) a_D über das zweite Viergelenk B₀CDD₀; ebenso Übungsklausur 2 A5 und 3 A5 (dort C = B).",
   felder: () => [
     { key: "A0", kind: "punkt", label: "A₀ (Gestell, Kurbel 1)" },
     { key: "A", kind: "punkt", label: "A (Kurbel 1 – Koppel 2)" },
     { key: "B", kind: "punkt", label: "B (Koppel 2 – Schwinge 3)" },
     { key: "B0", kind: "punkt", label: "B₀ (Gestell, Schwinge 3)" },
-    { key: "C", kind: "punkt", label: "C (Schwinge 3 – Koppel 4)" },
+    { key: "C", kind: "punkt", label: "C (Schwinge 3 – Koppel 4)", hint: "Hängt die zweite Koppel direkt in B, dann C = B eingeben." },
     { key: "D", kind: "punkt", label: "D (Koppel 4 – Schwinge 5)" },
     { key: "D0", kind: "punkt", label: "D₀ (Gestell, Schwinge 5)" },
     omegaFeld("w", "ω₁₀ der Kurbel"),
@@ -200,14 +225,17 @@ const sechs: Aufgabentyp = {
     steps.push(...d2.steps);
     if (d2.error) return { steps, results: [], lengths: [], error: d2.error };
     steps.push(tabellenSchritt(d2.tabelle, "c) Tabelle für a_D", "c) Tabelle", [C.p, D.p, D0.p]));
+    const g = (x: number) => fmt(x, Math.abs(x) < 0.1 ? 5 : Math.abs(x) < 10 ? 3 : 1);
     const werte = [
-      { name: "ω₃₀", wert: `${f2(d1.w3)} s⁻¹` },
-      { name: "α₃₀", wert: `${f2(d1.a3)} s⁻²` },
-      { name: "a_B", wert: `${fmt(len(d1.aQ))} mm/s²` },
-      { name: "a_C", wert: `${fmt(len(kc.aC))} mm/s²` },
-      { name: "ω₄₀", wert: `${f2(d2.w2)} s⁻¹` },
-      { name: "ω₅₀", wert: `${f2(d2.w3)} s⁻¹` },
-      { name: "a_D (= a_D50)", wert: `${fmt(len(d2.aQ))} mm/s²` },
+      { name: "ω₃₀", wert: `${g(d1.w3)} s⁻¹` },
+      { name: "α₃₀", wert: `${g(d1.a3)} s⁻²` },
+      { name: "a_B", wert: `${g(len(d1.aQ))} mm/s²` },
+      { name: "a_C", wert: `${g(len(kc.aC))} mm/s²` },
+      { name: "ω₄₀", wert: `${g(d2.w2)} s⁻¹` },
+      { name: "ω₅₀", wert: `${g(d2.w3)} s⁻¹` },
+      { name: "α₄₀", wert: `${g(d2.a2)} s⁻²` },
+      { name: "α₅₀", wert: `${g(d2.a3)} s⁻²` },
+      { name: "a_D (= a_D50)", wert: `${g(len(d2.aQ))} mm/s²` },
     ];
     return {
       steps,
@@ -233,6 +261,18 @@ const sechs: Aufgabentyp = {
       text: "Punkte vom Aufgabenblatt Aufgaben_U9 S. 2 ausgemessen, ω₁₀ = −5 s⁻¹, M 1:1, Mv 1:2,5, Ma 1:5. Musterlösung (U9 Folien 18–26): |ω₃₀| = 2,42 s⁻¹, α₃₀ = 12,17 s⁻², |a_C| = 275 mm/s², |a_D| = 220 mm/s². App: a_C ≈ 276, a_D ≈ 226 mm/s² (Unterschied a_D ≈ 1,2 mm Zeichnung bei Ma 1:5).",
       werte: { A0: pt(255.3, 601.4), A: pt(198.35, 601.4), B: pt(94.45, 497.3), B0: pt(168.2, 455.0), C: pt(139.65, 503.9), D: pt(363.0, 464.65), D0: pt(392.9, 494.85), w: -5, alpha: 0, M: 1, kv: 2.5, ka: 5 },
     },
+    {
+      id: "uk2a5",
+      titel: "Übungsklausur 2, Aufgabe 5 (Dachfenster: a_An, α₃₀, a_C, a_D)",
+      text: "ML S. 15 (Vektorpfade), M 1:10, Mv 4:1, Ma = Mv²/M = 160:1, n = 0,5 min⁻¹ → ω₁₀ = 0,052 s⁻¹, α₁₀ = 6,13·10⁻⁴ s⁻². C sitzt auf der Schwinge 3 (B₀C = 306 mm), D ist über C an Glied 4 gekoppelt und dreht um D₀. Achtung: Die Musterlösung trägt a_At gegen den Drehsinn von ω an (Kurbel wird gebremst) – nur mit α₁₀ = −6,13·10⁻⁴ s⁻² kommen ihre Werte heraus. Musterlösung: a_An = 0,556 mm/s², a_Bt = 0,42 mm/s², α₃₀ = 1,0·10⁻³ s⁻², a_C = 0,325 mm/s², a_D = 0,888 mm/s². App: |α₃₀| ≈ 1,01·10⁻³ s⁻², a_C ≈ 0,325 mm/s², a_D ≈ 0,877 mm/s².",
+      werte: { A0: pt(140.57, 394.22), A: pt(86.12, 374.42), B: pt(309.28, 277.52), B0: pt(370.93, 379.27), C: pt(284.47, 388.07), D: pt(176.88, 281.17), D0: pt(323.43, 345.97), w: 0.05236, alpha: -6.13e-4, M: 10, kv: 0.25, ka: 1 / 160 },
+    },
+    {
+      id: "uk3a5",
+      titel: "Übungsklausur 3, Aufgabe 5 (ω₅₀ und α₅₀)",
+      text: "ML S. 20 (Rasterbild ≈ 150 dpi, ±0,3 mm). Hier ist B selbst der Anschlusspunkt des zweiten Zweischlags: C = B eingeben (B₀B ist die Schwinge, BD die zweite Koppel, D₀D = Glied 5). ω₁₀ = 1 s⁻¹, M 1:1, Mv 1:1, Ma 3:1. Musterlösung: v_B = 17, v_D = 9, v_BD = 19 mm/s; a_Bn = 13,1, a_Bt = 9,9 mm/s²; ω₅₀ = 9/68 = 0,132 s⁻¹, α₅₀ = a_Dt/D₀D = 4,8/68 = 0,071 s⁻². App: ω₅₀ ≈ 0,129 s⁻¹, α₅₀ ≈ 0,093 s⁻² (a_Dt ≈ 6,3 statt 4,8 mm/s² – 4,5 mm Zeichnung bei Ma 3:1). Die App-Werte sind mit numerischem Differenzieren der Lage nachgeprüft; die Abweichung kommt aus dem Plan der Musterlösung (a_BD-Anteile ≈ 1 mm/s² anders), nicht aus dem Ablesen der Punkte.",
+      werte: { A0: pt(136.0, 332.4), A: pt(174.0, 290.4), B: pt(288.7, 297.6), B0: pt(265.3, 353.7), C: pt(288.7, 297.6), D: pt(221.8, 351.6), D0: pt(391.0, 438.0), w: 1, alpha: 0, M: 1, kv: 1, ka: 1 / 3 },
+    },
   ],
 };
 
@@ -241,11 +281,22 @@ const sechs: Aufgabentyp = {
 const relativ: Aufgabentyp = {
   id: "relativ",
   titel: "Satz der Relativbeschleunigungen (mit Coriolis)",
-  text: "a_P30 = a_P20 + a_P32 + 2·ω20 × v_P32: Kurbelschleife A 6.11 (a_A30, ω₃₀, α₃₀, ω₂₁) oder Schubkurbel A 6.1 nach Übung 10.",
+  text: "a_P30 = a_P20 + a_P32 + 2·ω20 × v_P32: Kurbelschleife A 6.11 (a_A30, ω₃₀, α₃₀, ω₂₁), Schubkurbel A 6.1 nach Übung 10 oder Koppelpunkt C mit Führung Kurbel (Übungsklausur 6 A5).",
   felder: (w) => {
     const ks = wahl(w, "art", "schleife") === "schleife";
+    if (wahl(w, "art", "schleife") === "dreh")
+      return [
+        { key: "art", kind: "wahl", label: "Getriebe", standard: "schleife", optionen: [{ wert: "schleife", text: "Kurbelschleife (Kulissenstein in einer Schleife)" }, { wert: "schub", text: "Schubkurbel (B als Punkt des Schiebers)" }, { wert: "dreh", text: "Punkt C der Koppel mit Drehmitte C₀, Führung = Kurbel (Übungsklausur 6)" }] },
+        { key: "A0", kind: "punkt", label: "A₀ (Gestellpunkt der Kurbel 1)" },
+        { key: "A", kind: "punkt", label: "A (Kurbel 1 – Koppel 2)" },
+        { key: "C", kind: "punkt", label: "C (Punkt der Koppel 2)" },
+        { key: "C0", kind: "punkt", label: "C₀ (Drehmitte bzw. Krümmungsmittelpunkt der Bahn von C)" },
+        omegaFeld("w", "ω₁₀ der Kurbel"),
+        alphaFeld("alpha", "α₁₀ der Kurbel"),
+        ...massFelder,
+      ];
     return [
-      { key: "art", kind: "wahl", label: "Getriebe", standard: "schleife", optionen: [{ wert: "schleife", text: "Kurbelschleife (Kulissenstein in einer Schleife)" }, { wert: "schub", text: "Schubkurbel (B als Punkt des Schiebers)" }] },
+      { key: "art", kind: "wahl", label: "Getriebe", standard: "schleife", optionen: [{ wert: "schleife", text: "Kurbelschleife (Kulissenstein in einer Schleife)" }, { wert: "schub", text: "Schubkurbel (B als Punkt des Schiebers)" }, { wert: "dreh", text: "Punkt C der Koppel mit Drehmitte C₀, Führung = Kurbel (Übungsklausur 6)" }] },
       { key: "A0", kind: "punkt", label: "A₀ (Gestellpunkt der Kurbel 1)" },
       { key: "A", kind: "punkt", label: ks ? "A (Kurbel 1 – Kulissenstein 2)" : "A (Kurbel 1 – Koppel 2)" },
       ...(ks
@@ -271,6 +322,28 @@ const relativ: Aufgabentyp = {
     const a0 = punkt(w, "A0"), a = punkt(w, "A");
     if (!a0 || !a) return fehlt("A₀", "A");
     const A0 = P(a0, "A", "0"), A = P(a, "A");
+    if (wahl(w, "art", "schleife") === "dreh") {
+      const cp = punkt(w, "C"), c0 = punkt(w, "C0");
+      if (!cp || !c0) return fehlt("C", "C₀");
+      const C = P(cp, "C"), C0 = P(c0, "C", "0");
+      const steps: Step[] = [
+        gegeben("Getriebe und Maßstäbe", [
+          `Kurbel A₀A (1) mit ω₁₀ = ${f2(w1)} s⁻¹ (${sinn(w1)}). C ist ein Punkt der Koppel 2, seine Bahn hat momentan die Drehmitte C₀.`,
+          "Führungsebene ist die Kurbel 1 (bis C vergrößert gedacht); relativ zur Kurbel dreht die Koppel um A. Gesucht: a_C20 mit dem Satz der Relativbeschleunigungen.",
+          massText(s),
+        ], [A0, A, C, C0], [[A0.p, A.p], [A.p, cp], [c0, cp]]),
+      ];
+      const r = relativDreh({ A0, A, X: C, X0: C0, n: "2", w1, a1, ...s });
+      steps.push(...r.steps);
+      if (r.error) return { steps, results: [], lengths: [], error: r.error };
+      steps.push(tabellenSchritt(r.tabelle, "Tabelle zur Ermittlung der Beschleunigungen", "Tabelle", [A0.p, A.p, cp, c0]));
+      return {
+        steps,
+        results: [{ label: C.lab, p: cp, text: `a_C = ${fmt(len(r.aRes))} mm/s²` }],
+        lengths: [{ name: "CA₀", mm: dist(cp, a0) }, { name: "AC", mm: dist(a, cp) }, { name: "CC₀", mm: dist(cp, c0) }, { name: "Pfeil a_C", mm: len(r.aRes) / s.ka }],
+        werte: r.werte,
+      };
+    }
     if (ks) {
       const sp = punkt(w, "S"), b0 = punkt(w, "B0");
       if (!sp || !b0) return fehlt("S", "B₀");
@@ -328,6 +401,12 @@ const relativ: Aufgabentyp = {
       titel: "A 6.1 Schubkurbel mit Relativbeschleunigung (Übung 10)",
       text: "Gleiche Punkte wie A 6.1 (Aufgaben_U10 S. 1, identisch mit Aufgaben_U9 S. 1), ω₁₀ = 2 s⁻¹. Maßstäbe wie auf U10 Folie 14: Mv 1:2, Ma 1:8 (das Aufgabenblatt nennt Mv 1:1, Ma 1:2 – auf die Werte in mm/s² hat das keinen Einfluss). Musterlösung (U10 Folie 16): |a_B30| = 148 mm/s². App: ≈ 144,8 mm/s² (0,4 mm Zeichnung bei Ma 1:8; dasselbe a_B wie mit Euler).",
       werte: { art: "schub", A0: pt(233.85, 580.2), A: pt(307.7, 537.8), B: pt(446.8, 635.25), winkel: 0, w: 2, alpha: 0, M: 1, kv: 2, ka: 8 },
+    },
+    {
+      id: "uk6a5",
+      titel: "Übungsklausur 6, Aufgabe 5 (a_C mit Relativbeschleunigung)",
+      text: "ML S. 16 (Rasterbild ≈ 210 dpi, ±0,2 mm), ω₁₀ = 1 s⁻¹ gegen den Uhrzeigersinn, M 1:1, Mv 1:1, Ma 1:2. C ist Punkt der Koppel 2, C₀ die Drehmitte seiner Bahn, Führung = Kurbel 1. Musterlösung (S. 14/15): v_C20 = 45,23, v_C10 = 170,29, v_C21 = 203,24 mm/s; a_C20n = 62, a_C20t = 43,4, a_C10n = 170, a_C21n = 260, a_C21t = 100,3, a_C21c = 406,48 mm/s²; |a_C| = 75 mm/s² (37,5 mm). App: a_C20t ≈ 43,5, a_C21t ≈ 101,5, |a_C| ≈ 76,3 mm/s².",
+      werte: { art: "dreh", A0: pt(339.88, 647.26, 842.25), A: pt(399.48, 587.46, 842.25), C: pt(195.7, 188.84, 842.25), C0: pt(280.42, 227.04, 842.25), w: 1, alpha: 0, M: 1, kv: 1, ka: 2 },
     },
   ],
 };

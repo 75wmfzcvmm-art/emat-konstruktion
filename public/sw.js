@@ -1,5 +1,5 @@
 // Service Worker: Seiten zuerst aus dem Netz (damit Updates ankommen), Dateien aus dem Cache.
-const CACHE = "emat-v2";
+const CACHE = "emat-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {

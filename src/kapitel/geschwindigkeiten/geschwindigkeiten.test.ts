@@ -20,8 +20,8 @@ const lenOf = (sol: Solution, name: string) => sol.lengths.find((l) => l.name ==
 const bsp = (t: Aufgabentyp, id: string): Werte => ({ ...startWerte(t), ...t.beispiele.find((b) => b.id === id)!.werte });
 
 describe("Kapitel Geschwindigkeiten – Grundsätzliches", () => {
-  it("hat drei Aufgabentypen, alle Beispiele lösbar und vollständig", () => {
-    expect(kapitel.typen.map((t) => t.id)).toEqual(["gedreht", "euler", "uebersetzung"]);
+  it("hat vier Aufgabentypen, alle Beispiele lösbar und vollständig", () => {
+    expect(kapitel.typen.map((t) => t.id)).toEqual(["gedreht", "euler", "uebersetzung", "relativ"]);
     for (const t of kapitel.typen)
       for (const b of t.beispiele) {
         const w = bsp(t, b.id);

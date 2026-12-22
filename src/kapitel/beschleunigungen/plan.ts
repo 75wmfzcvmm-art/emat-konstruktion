@@ -17,7 +17,14 @@ export const pt = (x: number, y: number, hoehe = 842): Vec => ({ x: x * K_MM, y:
 
 export const sinn = (w: number) => (w >= 0 ? "gegen den Uhrzeigersinn" : "im Uhrzeigersinn");
 export const mm = (x: number) => `${fmt(x)} mm`;
-export const f2 = (x: number) => fmt(x, 2);
+export const f2 = (x: number) => {
+  const a = Math.abs(x);
+  if (a === 0 || a >= 0.1) return fmt(x, 2);
+  // sehr kleine Werte (z. B. ω = 0,052 s⁻¹ in Übungsklausur 2): drei gültige Ziffern
+  return fmt(x, Math.min(8, 2 - Math.floor(Math.log10(a))));
+};
+/** Betrag mit sinnvoller Stellenzahl: unter 1 drei gültige Ziffern, sonst eine Nachkommastelle. */
+export const fz = (x: number) => (Math.abs(x) >= 1 || x === 0 ? fmt(x) : f2(x));
 
 /** Richtung eines Anteils, bezogen auf die Strecke a→b (Namen für den Text). */
 export type Ref = { art: "par" | "senk"; a: Vec; b: Vec; an: string; bn: string };

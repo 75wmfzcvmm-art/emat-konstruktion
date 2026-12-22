@@ -3,7 +3,7 @@
  *   a_P30 = a_P20 + a_P32 + a_P32C,   a_P32C = 2 · ω20 × v_P32  (Coriolis)
  * Führungsbeschleunigung + Relativbeschleunigung + Coriolisbeschleunigung.
  */
-import { type Vec, sub, scale, len, norm, perp, dist, fmt, angleOf, add, rad } from "../../geometry/vec";
+import { type Vec, sub, scale, len, norm, perp, dist, fmt, angleOf, add, rad, cross } from "../../geometry/vec";
 import type { Step } from "../types";
 import { plan, vDreh, aNorm, aTang, omegaAus, sinn, mm, f2 } from "./plan";
 import { type Pkt, nm } from "./euler";
@@ -261,4 +261,117 @@ export function schubkurbelRelativ(c: { A0: Pkt; A: Pkt; B: Pkt; winkel: number;
     { name: "a_B30", wert: `${fmt(len(ap.erg))} mm/s²` },
   ];
   return { steps, werte, tabelle, aRes: ap.erg, vRes: vB30, vRel: vB31, aCor, w3: 0, a3: 0, w21 };
+}
+
+/**
+ * Viergelenk mit Satz der Relativbeschleunigungen (Übungsklausur 6, Aufgabe 5):
+ * X als Punkt der Ebene n (dreht um X₀ bzw. hat dort ihren Krümmungsmittelpunkt), Führung = Kurbel 1 (A₀A),
+ * Relativbewegung von n gegen 1 = Drehung um A.
+ *   a_Xn0 = a_X10 + a_Xn1 + a_Xn1C,  a_Xn1C = 2 · ω₁₀ × v_Xn1
+ */
+export function relativDreh(c: { A0: Pkt; A: Pkt; X: Pkt; X0: Pkt; n: string; w1: number; a1: number; m: number; kv: number; ka: number }): RelErg {
+  const { A0, A, X, X0, w1, a1, m, kv, ka } = c;
+  const steps: Step[] = [];
+  const leer: RelErg = { steps, werte: [], tabelle: [], aRes: { x: 0, y: 0 }, vRes: { x: 0, y: 0 }, vRel: { x: 0, y: 0 }, aCor: { x: 0, y: 0 }, w3: 0, a3: 0, w21: 0 };
+  const A0n = nm(A0), An = nm(A), Xn = nm(X), X0n = nm(X0), x = X.lab.letter + (X.lab.sub ?? "");
+  const n = c.n;
+  const s10 = `${x}10`, sN1 = `${x}${n}1`, sN0 = `${x}${n}0`;
+  const v10n = `v_${s10}`, vN1 = `v_${sN1}`, vN0 = `v_${sN0}`;
+  if ([dist(A0.p, A.p), dist(A.p, X.p), dist(A0.p, X.p), dist(X.p, X0.p)].some((d) => d < 1e-6)) return { ...leer, error: "Zwei Punkte liegen aufeinander – bitte die Eingabe prüfen." };
+  const lA0X = dist(A0.p, X.p) * m, lAX = dist(A.p, X.p) * m, lXX0 = dist(X.p, X0.p) * m;
+  const vX10 = vDreh(w1, A0.p, X.p, m);
+  steps.push({
+    ...vStep("Geschwindigkeiten", A0, X, w1, vX10, kv, v10n, s10, m),
+    title: `${v10n}: ${Xn} als Punkt der Kurbel 1`,
+    text: [
+      `Führungsbewegung: Denk dir die Kurbel 1 bis ${Xn} vergrößert. Der Punkt ${Xn} dieser Ebene hat ${v10n} = ω₁₀ × ${A0n}${Xn}.`,
+      `Senkrecht zu ${A0n}${Xn}, in Drehrichtung von ω₁₀ (${sinn(w1)}). Geodreieck mit der Mittellinie auf ${A0n}${Xn}, Nullpunkt in ${Xn}, ${mm(len(vX10) / kv)} abtragen.`,
+    ],
+    shapes: [{ t: "seg", a: A0.p, b: X.p, role: "help", dashed: true }, { t: "arrow", a: X.p, b: add(X.p, scale(vX10, 1 / kv)), role: "velocity", label: { letter: "v", sub: s10 } }],
+  });
+  const vp = plan({
+    o: X.p, oName: Xn, k: kv, art: "v", chip: "Geschwindigkeiten",
+    gleichung: `${vN0} = ${v10n} + ${vN1}`,
+    ergebnis: { name: vN0, lab: { letter: "v", sub: sN0 } },
+    links: [
+      { name: v10n, lab: { letter: "v", sub: s10 }, vec: vX10, formel: "", richtung: "", kopie: Xn },
+      { name: vN1, lab: { letter: "v", sub: sN1 }, dir: norm(perp(sub(X.p, A.p))), formel: "?", richtung: `⊥ ${Xn}${An} (Relativdrehung um ${An})`, ref: { art: "senk", a: X.p, b: A.p, an: Xn, bn: An } },
+    ],
+    rechts: [{ name: vN0, lab: { letter: "v", sub: sN0 }, dir: norm(perp(sub(X.p, X0.p))), formel: "?", richtung: `⊥ ${Xn}${X0n}`, ref: { art: "senk", a: X.p, b: X0.p, an: Xn, bn: X0n } }],
+  });
+  if ("error" in vp) return { ...leer, error: vp.error };
+  steps.push(...vp.steps.slice(len(vX10) > 1e-9 ? 1 : 0));
+  const vXN1 = vp.uL, vXN0 = vp.erg;
+  const wN1 = omegaAus(A.p, X.p, vXN1, m), wN0 = omegaAus(X0.p, X.p, vXN0, m);
+  const a10n = aNorm(w1, A0.p, X.p, m), a10t = aTang(a1, A0.p, X.p, m);
+  const aCor = scale(perp(vXN1), 2 * w1);
+  const aN1n = aNorm(wN1, A.p, X.p, m), aN0n = aNorm(wN0, X0.p, X.p, m);
+  const an = (s: string) => `a_${s}`;
+  steps.push({
+    chip: "Beschleunigungen",
+    title: "Bekannte Beträge ausrechnen",
+    text: [
+      `Grundgleichung: ${an(sN0)} = ${an(s10)} + ${an(sN1)} + ${an(sN1)}c → ${an(sN0)}n + ${an(sN0)}t = ${an(s10)}n + ${an(s10)}t + ${an(sN1)}n + ${an(sN1)}t + ${an(sN1)}c.`,
+      `Normalanteile zeigen zur jeweiligen Drehmitte: ${an(sN0)}n nach ${X0n}, ${an(s10)}n nach ${A0n}, ${an(sN1)}n nach ${An}.`,
+      `Coriolis: 2 · ω₁₀ · ${vN1}, Richtung: ${vN1} um 90° in Drehrichtung von ω₁₀ (${sinn(w1)}) drehen.`,
+      `Unbekannt sind nur die Beträge von ${an(sN0)}t (⊥ ${Xn}${X0n}) und ${an(sN1)}t (⊥ ${Xn}${An}).`,
+    ],
+    rechnung: [
+      `${an(sN0)}n = ${vN0}² / ${Xn}${X0n} = (${fmt(len(vXN0))} mm/s)² / ${mm(lXX0)} = ${fmt(len(aN0n))} mm/s² → ${mm(len(aN0n) / ka)}`,
+      `${an(s10)}n = ω₁₀² · ${A0n}${Xn} = (${f2(w1)} s⁻¹)² · ${mm(lA0X)} = ${fmt(len(a10n))} mm/s² → ${mm(len(a10n) / ka)}`,
+      `${an(s10)}t = α₁₀ · ${A0n}${Xn} = ${fmt(len(a10t))} mm/s²`,
+      `${an(sN1)}n = ${vN1}² / ${Xn}${An} = (${fmt(len(vXN1))} mm/s)² / ${mm(lAX)} = ${fmt(len(aN1n))} mm/s² → ${mm(len(aN1n) / ka)}`,
+      `${an(sN1)}c = 2 · ${f2(Math.abs(w1))} s⁻¹ · ${fmt(len(vXN1))} mm/s = ${fmt(len(aCor))} mm/s² → ${mm(len(aCor) / ka)}`,
+      `(Ma: 1 mm ≙ ${kz(ka)} mm/s²)`,
+    ],
+    shapes: [],
+    tools: [],
+    focus: [A0.p, A.p, X.p, X0.p],
+  });
+  const L = (s: string) => ({ letter: "a", sub: s });
+  const ap = plan({
+    o: X.p, oName: Xn, k: ka, art: "a", chip: "Beschleunigungen",
+    gleichung: `${an(sN0)} = ${an(s10)} + ${an(sN1)} + ${an(sN1)}c`,
+    ergebnis: { name: an(sN0), lab: L(sN0) },
+    links: [
+      { name: `${an(s10)}n`, lab: L(`${s10}n`), vec: a10n, formel: `ω₁₀²·${A0n}${Xn}`, richtung: `${Xn} → ${A0n}`, ref: { art: "par", a: X.p, b: A0.p, an: Xn, bn: A0n } },
+      { name: `${an(s10)}t`, lab: L(`${s10}t`), vec: a10t, formel: `α₁₀·${A0n}${Xn}`, richtung: `⊥ ${Xn}${A0n}`, ref: { art: "senk", a: X.p, b: A0.p, an: Xn, bn: A0n } },
+      { name: `${an(sN1)}c`, lab: L(`${sN1}c`), vec: aCor, formel: `2·ω₁₀·${vN1}`, richtung: `ω₁₀ × ${vN1}`, sinnText: `Sinn: ${vN1} um 90° ${sinn(w1)} gedreht.` },
+      { name: `${an(sN1)}n`, lab: L(`${sN1}n`), vec: aN1n, formel: `${vN1}²/${Xn}${An}`, richtung: `${Xn} → ${An}`, ref: { art: "par", a: X.p, b: A.p, an: Xn, bn: An } },
+      { name: `${an(sN1)}t`, lab: L(`${sN1}t`), dir: norm(perp(sub(X.p, A.p))), formel: "?", richtung: `⊥ ${Xn}${An}`, ref: { art: "senk", a: X.p, b: A.p, an: Xn, bn: An } },
+    ],
+    rechts: [
+      { name: `${an(sN0)}n`, lab: L(`${sN0}n`), vec: aN0n, formel: `${vN0}²/${Xn}${X0n}`, richtung: `${Xn} → ${X0n}`, ref: { art: "par", a: X.p, b: X0.p, an: Xn, bn: X0n } },
+      { name: `${an(sN0)}t`, lab: L(`${sN0}t`), dir: norm(perp(sub(X.p, X0.p))), formel: "?", richtung: `⊥ ${Xn}${X0n}`, ref: { art: "senk", a: X.p, b: X0.p, an: Xn, bn: X0n } },
+    ],
+  });
+  if ("error" in ap) return { ...leer, steps, error: ap.error };
+  steps.push(...ap.steps);
+  const aN0t = ap.uR, aN1t = ap.uL;
+  const alN0 = cross(sub(X.p, X0.p), aN0t) / (len(sub(X.p, X0.p)) ** 2 * m);
+  const z = (nn: string, f: string, r: string, v: Vec) => `${nn} | ${f} | ${r} | ${fmt(len(v))} mm/s² | ${mm(len(v) / ka)}`;
+  const tabelle = [
+    "Komponente | Betrag (Formel) | Richtung | Wert | Länge in Zeichnung",
+    z(`${an(sN0)}n`, `${vN0}²/${Xn}${X0n}`, `${Xn} → ${X0n}`, aN0n),
+    z(`${an(sN0)}t`, `α${n}0·${Xn}${X0n}`, `⊥ ${Xn}${X0n}`, aN0t),
+    z(`${an(s10)}n`, `${v10n}²/${Xn}${A0n}`, `${Xn} → ${A0n}`, a10n),
+    z(`${an(s10)}t`, `α₁₀·${Xn}${A0n}`, `⊥ ${Xn}${A0n}`, a10t),
+    z(`${an(sN1)}n`, `${vN1}²/${Xn}${An}`, `${Xn} → ${An}`, aN1n),
+    z(`${an(sN1)}t`, `α${n}1·${Xn}${An}`, `⊥ ${Xn}${An}`, aN1t),
+    z(`${an(sN1)}c`, `2·ω₁₀·${vN1}`, `ω₁₀ × ${vN1}`, aCor),
+  ];
+  const werte = [
+    { name: vN0, wert: `${fmt(len(vXN0), 2)} mm/s` },
+    { name: v10n, wert: `${fmt(len(vX10), 2)} mm/s` },
+    { name: vN1, wert: `${fmt(len(vXN1), 2)} mm/s` },
+    { name: `${an(sN0)}n`, wert: `${fmt(len(aN0n))} mm/s²` },
+    { name: `${an(sN0)}t`, wert: `${fmt(len(aN0t))} mm/s²` },
+    { name: `${an(s10)}n`, wert: `${fmt(len(a10n))} mm/s²` },
+    { name: `${an(sN1)}n`, wert: `${fmt(len(aN1n))} mm/s²` },
+    { name: `${an(sN1)}t`, wert: `${fmt(len(aN1t))} mm/s²` },
+    { name: `${an(sN1)}c`, wert: `${fmt(len(aCor))} mm/s²` },
+    { name: an(x), wert: `${fmt(len(ap.erg))} mm/s²` },
+    { name: `α${n}0`, wert: `${f2(alN0)} s⁻²` },
+  ];
+  return { steps, werte, tabelle, aRes: ap.erg, vRes: vXN0, vRel: vXN1, aCor, w3: wN0, a3: alN0, w21: wN1 };
 }

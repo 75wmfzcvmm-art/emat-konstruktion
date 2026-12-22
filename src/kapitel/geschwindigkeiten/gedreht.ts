@@ -276,6 +276,12 @@ export const gedreht: Aufgabentyp = {
       werte: { bauform: "strandbeest", ...STRANDBEEST, omega: 1, mv: "frei", kv: 2, m: 1 },
     },
     {
+      id: "uk6a4",
+      titel: "Übungsklausur 6, Aufgabe 4 a/b (v_K und ϑ₂₀)",
+      text: "ML S. 11 (Rasterbild ≈ 220 dpi, Punkte ±0,3 mm), M 1:1, Mv 1:1, ω₁₀ = 1 s⁻¹. Musterlösung: v_K als Pfeil (ohne Zahl), ϑ₂₀ = 19,5° am Pol P₂₀ zwischen P₂₀A und der Linie zur Spitze von ṽ_A. Bei M = Mv = 1:1 gilt tan ϑ₂₀ = |ω₂₀|. App: |ω₂₀| ≈ 0,348 s⁻¹ → ϑ₂₀ = arctan 0,348 ≈ 19,2°, v_K ≈ 17,1 mm/s.",
+      werte: { bauform: "viergelenk", A0: { x: 40.71, y: 139.79 }, A: { x: 55.53, y: 169.77 }, B: { x: 116.21, y: 190.87 }, B0: { x: 130.53, y: 139.29 }, kwahl: "punkt", K: { x: 76.36, y: 212.03 }, omega: 1, mv: "frei", kv: 1, m: 1 },
+    },
+    {
       id: "vg",
       titel: "Viergelenk: Punkt K mit waagerechter Bahntangente (zum Üben)",
       text: "Glieder 1–3 des Garagentors A 5.12 (Aufgaben_U7 S. 3) als Viergelenk A₀ABB₀, M 1:20, Mv = M/ω₁₀, ω₁₀ = −1 s⁻¹. Gesucht: Punkt K auf AB, der sich momentan waagerecht bewegt. Keine Musterlösung – zum Üben.",
